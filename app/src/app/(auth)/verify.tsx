@@ -2,14 +2,16 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { Screen } from '@/components/screen';
-import { AppText, Banner, Button, LinkText, TextField } from '@/components/ui';
+import { AppText, Banner, Button, Card, LinkText, TextField } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { emailError, otpError } from '@/lib/validation';
+import { colors } from '@/theme/tokens';
 
 /**
- * Email confirmation with a code (no links), so it works inside Expo Go.
- * Needs the Supabase "Confirm signup" email to include {{ .Token }} (README-PART-1, Step 4).
+ * Email confirmation. With your own email provider, the email shows a code (best in Expo Go).
+ * On Supabase's default sender (templates locked since June 2026) it shows a LINK:
+ * the person taps it, then signs in normally.
  */
 export default function Verify() {
   const { email } = useLocalSearchParams<{ email?: string }>();
@@ -58,7 +60,9 @@ export default function Verify() {
     <Screen title="Check your email" subtitle={validEmail ? `We sent a code to ${email}` : undefined} back>
       {error ? <Banner text={error} /> : null}
       {info ? <Banner tone="tint" text={info} /> : null}
-      <AppText style={{ marginBottom: 8 }}>Enter the code from the email to confirm it’s you.</AppText>
+      <AppText style={{ marginBottom: 8 }}>
+        If the email shows a code, enter it below. If it shows a link instead, tap the link, then come back and sign in.
+      </AppText>
       <TextField
         label="Confirmation code"
         value={code}
@@ -70,6 +74,13 @@ export default function Verify() {
         onSubmitEditing={submit}
       />
       <Button label="Confirm" onPress={submit} loading={busy} />
+      <Button label="I tapped the link: sign in" kind="secondary" onPress={() => router.replace('/sign-in')} />
+      <Card tone="tint" animate={false} style={{ marginTop: 12 }}>
+        <AppText variant="small" style={{ color: colors.teal }}>
+          Got a link instead of a code? Tap the link in the email to confirm, then come back and sign in.
+        </AppText>
+        <Button label="I’ve confirmed by link: sign in" kind="secondary" onPress={() => router.replace('/sign-in')} />
+      </Card>
       <LinkText
         label={cooldown > 0 ? `Send a new code in ${cooldown}s` : 'Send a new code'}
         onPress={() => void resend()}

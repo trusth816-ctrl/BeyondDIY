@@ -39,6 +39,7 @@ export default function AppLayout() {
 
       <Stack.Screen name="account" />
       <Stack.Screen name="help" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="concern" />
       <Stack.Screen name="no-access" />
     </Stack>
   );

@@ -7,8 +7,19 @@ import { AppState, Platform } from 'react-native';
  * They are safe to ship: the database rules (Row Level Security) protect the data.
  * NEVER put the database password, service_role key or secret key in this app.
  */
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
-const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+/**
+ * Tidy the project URL: people often paste it with "/rest/v1/" or a trailing
+ * slash from the dashboard, which makes every request fail.
+ */
+function cleanProjectUrl(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim().replace(/^["']|["']$/g, '');
+  const match = trimmed.match(/^https:\/\/[a-z0-9-]+\.supabase\.(co|in|net)/i);
+  return match ? match[0].toLowerCase() : trimmed.replace(/\/+$/, '');
+}
+
+const url = cleanProjectUrl(process.env.EXPO_PUBLIC_SUPABASE_URL);
+const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim().replace(/^["']|["']$/g, '');
 
 export const supabaseConfigured = Boolean(url && key && url.startsWith('https://'));
 

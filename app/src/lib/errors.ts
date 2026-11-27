@@ -11,6 +11,10 @@ const KNOWN: { test: RegExp; message: string }[] = [
   { test: /rate limit|too many requests|security purposes/i, message: 'Too many attempts. Please wait a few minutes and try again.' },
   { test: /password should be at least|weak password|password.*characters/i, message: 'Choose a longer password (at least 12 characters).' },
   { test: /user already registered/i, message: 'An account with this email may already exist. Try signing in.' },
+  {
+    test: /invalid path specified in request url|invalid api key|no api key found/i,
+    message: 'The app can’t reach Supabase. Check the URL and publishable key in .env.local, then restart with: npx expo start --clear',
+  },
   { test: /network request failed|fetch failed|failed to fetch/i, message: 'No connection. Check your internet and try again.' },
   { test: /accept the privacy notice|consent/i, message: 'Please accept the privacy notice and terms to continue.' },
   {

@@ -75,7 +75,10 @@ export default function Reset() {
         </>
       ) : (
         <>
-          <Banner tone="tint" text={`If an account exists for ${cleanEmail(email)}, a code is on its way.`} />
+          <Banner tone="tint" text={`If an account exists for ${cleanEmail(email)}, an email is on its way.`} />
+          <AppText variant="small" style={{ marginBottom: 6 }}>
+            If the email shows a link instead of a code, password reset in the app isn’t available yet. Contact us and we’ll help.
+          </AppText>
           <TextField
             label="Code from the email"
             value={code}
