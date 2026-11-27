@@ -210,3 +210,59 @@ Defaults you accepted (questions 13–26), plus decisions I made while building.
 | Emergency card | Always on the tenant home: 999, and the NI Gas Emergency Line 0800 002 001. Red is used only for this. |
 | Account deletion | "Ask us to delete my account" opens an email to a placeholder address (`privacy@example.com`). **Replace it with your real address before launch.** Admin deletes in SQL (tested in Parts 0.1 and 0.2). |
 | Future features | Shown as greyed-out buttons with the part number, e.g. "Add property (coming in Part 3)". |
+
+---
+
+# Part 2 decisions (27 November 2026)
+
+| Decision | Detail |
+|---|---|
+| Pipeline order (fixed) | 1. Emergency rules → 2. Gas or mains electrics DIY refusal → 3. Safety, harassment or fraud → Report a concern → 4. "Are you a person?" → always "No" → 5. Responder → 6. The answer is checked, and anything that breaks the rules is replaced. |
+| Responder | Swappable `Responder` interface. **Scripted** in the MVP (nothing leaves Supabase). A real model goes through a Supabase Edge Function called `assistant`, with its key on the server, switched on with `EXPO_PUBLIC_ASSISTANT_MODE=model`. **(paid; confirm cost)** |
+| Data sent to a real model (future) | Only the message text and the person's role. No name, email or address. **Update the privacy notice and DPIA before switching on (confirm).** |
+| Emergency numbers | 999; NI Gas Emergency 0800 002 001 (never the GB number, which is tested); NIE Networks 03457 643 643 for danger from the electricity supply. |
+| Emergency display in chat | Red "Possible emergency" card inside the conversation, with call buttons, as in the design. |
+| Gas or electrics DIY | Always refused, including boiler "reset" questions. **(my call)** |
+| Not a person | The greeting and a standing note say "automated assistant, not a person". The answer checks block any responder that claims to be human. |
+| Northern Ireland information | HMO definition, alarms, EICR, gas safety and landlord registration answers are general information and say "not legal advice". |
+| Chat log | Saved per person with the answer type; people see and delete **only their own**. Kept 90 days, cleared by admin with `select private.purge_old_chat();`. **(confirm retention)** |
+| Labelling | The app can only label answers as "scripted". Labelling answers as a real model needs a database change when real AI is switched on. |
+| Report a concern | The design's screen is in place; sending and automatic suspension come in Part 12. |
+| Tests | 36 engine tests (`npm run test:assistant`), including a pretend AI that tries to give socket instructions and claims to be human. Both are blocked. |
+
+---
+
+# Email delivery (27 November 2026)
+
+| Decision | Detail |
+|---|---|
+| Supabase default email (free plan) | Since 3 June 2026, templates can't be edited without your own email provider, so emails contain a confirmation **link**. Emails also only reach the project's team members, at about 2 per hour. |
+| For now | Test sign-ups with your own Supabase login email: tap the link, then sign in. The demo uses seeded accounts (no email needed). |
+| Before real users or a live sign-up demo | **Set up your own email provider** (e.g. Brevo or Resend, both with free tiers) on a domain you control, then apply the Part 1 code templates (README-PART-1, Step 3b). **(needs a domain: decide)** |
+
+| Date | Decision |
+|---|---|
+| 27 Nov 2026 | Supabase's built-in email service blocks template edits and only emails team members. **Until a proper email service is connected:** confirm by link, then sign in. **Before real users:** connect your own email service (e.g. Brevo free plan) and switch on the code templates in README-PART-1 Step 3b. |
+
+---
+
+# Part 3 decisions (27 November 2026)
+
+| Decision | Detail |
+|---|---|
+| Install and test steps | From Part 3 on, steps are given in the chat (founder's request). No separate README per part. |
+| Wizard steps | Landlord, HMO: **5 steps** (basics → building → alarms → HMO details → HMO documents). Landlord, not HMO: **4** (the last is safety certificates). Homeowner: **3** ("Tell us about your home" → building → alarms). Each step saves as you go, so nothing is lost if the app closes. |
+| Property type | House, flat, bungalow, maisonette, other, plus a separate **"Let room by room"** switch. The design shows "Rooms" as a type; a switch lets a flat be let by room too. **(my call)** |
+| Rooms | A room-by-room property starts with one room per bedroom ("Room 1…"). Rooms are added on the property page, with occupancy (Occupied/Vacant) and the tenant's name. Room names are unique within a property. |
+| HMO prompt | On the property page when 3+ people from 3+ households live there and it isn't marked as an HMO, with the NI HMO Unit check **(confirm)**. |
+| Landlord Registration | Entered once per landlord (lead owner only), with an optional expiry. One registration per landlord, enforced by the database. |
+| Owner type | Individual or company, set by the lead owner. Managers can't change it (tested). |
+| Alarms | Three separate sections. Kitchen = heat alarm, other rooms = smoke alarm, plus CO alarm locations. Amber warnings: smoke/heat not interlinked in a let property; fuel-burning appliance with no CO alarm. Warnings only, never blocking **(confirm)**. |
+| Fire alarm system | Grades A–D. For A–C, the certificate expiry is recorded and the certificate uploaded **(confirm that a certificate is needed for A–C)**. |
+| Oil | Oil is the first heating option; tank location, bunded yes/no and last boiler service are recorded. |
+| Certificates | EICR, gas safety, EPC and fire alarm certificate are stored once (one current copy per kind per property, enforced) and reused in the HMO list. Gas safety shows "Not applicable" with no gas; the fire certificate with no system or grade D. |
+| HMO documents | The 13 items from the design, in its order: EICR, fire alarm certificate, emergency lighting, PAT, EPC, gas safety, chimney and flue declaration, CO alarm expiry, fire risk assessment, evacuation plans, funding letter, anti-social behaviour plan, proof of ownership. **(Confirm the current list with the NI HMO Unit; "funding letter" is as written in the design.)** Each can be uploaded with a valid-until date, or marked not applicable. |
+| Expiry colours | Teal = valid; **amber** = due within 60 days, expired or missing; grey = not applicable. Red stays reserved for emergencies. |
+| Uploads | Camera, photo library or PDF; JPEG, PNG, HEIC or PDF up to 10 MB; saved privately under `{organisation}/{property}/…`. The database refuses any record pointing outside that folder, or with `..` (tested). Viewing uses a link that works for 60 seconds. |
+| Security fix | Reading a property straight after creating it was refused by the Part 0.1 rule (it looked the property up by id before it had fully saved). The rule now checks the property's organisation directly. All earlier tests still pass. |
+| Who can add | Landlords (any owner of the organisation) and homeowners. Managers can edit assigned properties but not add new ones. |

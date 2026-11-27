@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Beyond DIY - RESET (deletes ALL Beyond DIY data and structure)
 -- Only for development. Never run on a project with real users.
--- After this, run schema.sql, seed.sql, schema-part-0.2.sql, seed-part-0.2.sql again.
+-- After this, run the install files again in order (see README.md).
 -- =============================================================================
 
 begin;
@@ -28,6 +28,9 @@ end $$;
 
 -- Sign-up trigger lives on auth.users.
 drop trigger if exists on_auth_user_created on auth.users;
+
+-- Part 3 tables
+drop table if exists public.hmo_documents cascade;
 
 -- Part 0.2 tables
 drop table if exists
@@ -82,7 +85,9 @@ drop type if exists
   -- Part 0.2
   public.credential_kind, public.credential_requirement, public.issue_status, public.job_status, public.offer_response,
   public.quote_kind, public.quote_status, public.payment_status, public.evidence_kind, public.review_subject,
-  public.review_status, public.chat_role
+  public.review_status, public.chat_role,
+  -- Part 3
+  public.hmo_document_kind
 cascade;
 
 commit;

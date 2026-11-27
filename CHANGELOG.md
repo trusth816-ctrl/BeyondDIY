@@ -1,5 +1,47 @@
 # Changelog
 
+## Part 3 – Add property, rooms, HMO details and documents (27 November 2026)
+
+**Status:** TypeScript strict and lint pass; the iOS bundle builds; 40 unit tests pass (4 new for dates). Database: 20 new tests pass, and all 161 earlier tests still pass. **Not yet opened on a real phone.**
+
+### Added
+- **Add property wizard** (`app/src/app/(app)/property/new.tsx`): 5/4/3 steps by type, saving as you go, with a progress bar.
+- **Property page** (`property/[id].tsx`): chips, HMO licence prompt, rooms with occupancy and "Add a room", summaries with Edit buttons, certificates or HMO documents.
+- **Edit any section** (`property/edit.tsx`), reusing the wizard steps.
+- `features/property/`: `api.ts` (data, uploads, private view links), `steps.tsx` (basics, building, alarms, HMO details), `documents.tsx` (certificates and the 13 HMO items), `pick-file.ts` (camera, photos, PDF).
+- `components/form.tsx` (date field, choice chips, switches, number fields, progress bar); `lib/dates.ts` and tests.
+- Landlord **Add property** and homeowner **Tell us about your home** buttons are now live; property cards open the property page.
+- Packages: `expo-document-picker`, `expo-image-picker`, `expo-file-system` (all included in Expo Go). `npm test` runs all unit tests.
+- `supabase/schema-part-3.sql`: bedrooms; HMO shared kitchens/bathrooms and council district; `hmo_documents`; one current certificate per kind; one landlord registration per landlord; file-path checks.
+- `supabase/tests-part-3.sql`: 20 tests.
+
+### Fixed
+- **Security rule bug from Part 0.1:** a landlord creating a property couldn't read it back in the same request. Fixed in `schema-part-3.sql`.
+- Removed an unfinished earlier draft of these screens that was left in the working folder (never shipped).
+
+## Part 2 – Help assistant (27 November 2026)
+
+**Status:** TypeScript strict and lint pass, and the iOS bundle builds. 36 assistant tests and 10 database tests pass; all 161 earlier database tests still pass. **Not yet opened on a real phone.**
+
+### Added
+- `app/src/features/assistant/`: the assistant engine, with no screen code so it can be tested on its own.
+  - `safety.ts`: emergency rules (matching the database), gas or electrics DIY guard, concern routing, "are you a person" answer, checks on any responder's answer.
+  - `scripted.ts`: role-aware scripted answers (reporting, approval, quotes, payments, disputes, who is coming, invites, HMO, alarms, EICR and gas checks, verification, pets, privacy, account, heating) and suggestion chips.
+  - `engine.ts`: the fixed safety pipeline. `responders.ts`: picks scripted (default) or a future Edge Function model.
+  - `chat-store.ts`: load, save and delete your own chat. `chat-ui.tsx`: bubbles, emergency card, typing dots.
+  - `assistant.test.ts`: 36 tests.
+- `app/src/app/(app)/help.tsx`: full chat screen. `concern.tsx`: Report a concern layout.
+- `supabase/schema-part-2.sql`: `reply_kind` on chat messages; people can delete their own chat.
+- `supabase/tests-part-2.sql`: 10 tests.
+- `npm run test:assistant` script; `tsx` and `@types/node` dev tools.
+
+### Fixed during building
+- "How do quotes work?" (plural) wasn't recognised, so a suggestion chip got the fallback answer. Plurals are now accepted.
+- One engine test checked its results after the test had finished, so it couldn't fail. It now waits for each answer.
+- Two lint issues (state set inside an effect; empty list header type).
+- Signing in failed with "Invalid path specified in request URL" when the Supabase URL was pasted with `/rest/v1/` or a trailing slash. The app now tidies the URL itself and explains the problem in plain English.
+- "Check your email" now explains that the email may contain a link instead of a code (Supabase's built-in email service doesn't allow template edits), and adds an "I've confirmed by link: sign in" button.
+
 ## Part 1 – App foundation (27 November 2026)
 
 **Status:** TypeScript strict and lint pass with no errors, and a full iOS bundle builds. Database: 9 new tests pass and all 142 earlier tests still pass. **Not yet opened on a real phone.**

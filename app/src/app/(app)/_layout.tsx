@@ -37,6 +37,11 @@ export default function AppLayout() {
         <Stack.Screen name="team" />
       </Stack.Protected>
 
+      {/* Property pages: landlords, managers, homeowners and team members (data access is decided by the database). */}
+      <Stack.Protected guard={t === 'owner' || t === 'manager' || t === 'homeowner' || t === 'team_member'}>
+        <Stack.Screen name="property" />
+      </Stack.Protected>
+
       <Stack.Screen name="account" />
       <Stack.Screen name="help" options={{ presentation: 'modal' }} />
       <Stack.Screen name="concern" />

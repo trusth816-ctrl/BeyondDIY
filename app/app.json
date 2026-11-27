@@ -27,6 +27,13 @@
       "expo-router",
       "expo-secure-store",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Beyond DIY uses your photos so you can add certificates and pictures of problems.",
+          "cameraPermission": "Beyond DIY uses the camera so you can photograph certificates and problems."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#0f766e",

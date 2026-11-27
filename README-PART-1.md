@@ -34,7 +34,7 @@ Supabase moves these menus around now and then. If you can't find something, use
 5. **Email OTP length**: leave at `6`.
 6. Click **Save**.
 
-**3b. Make the emails show a code (needed for Expo Go)**
+**3b. Make the emails show a code** ⚠️ *Since June 2026 this only works once you have your own email provider (custom SMTP). On a new free project the template editor is locked: skip 3b for now, and confirm sign-ups by tapping the link in the email, then signing in.*
 1. Left sidebar → **Authentication** → **Emails** (or **Email Templates**).
 2. Open **Confirm signup**. Replace the **body** with this, then **Save**:
    ```html
