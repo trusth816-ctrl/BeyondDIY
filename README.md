@@ -1,0 +1,17 @@
+# Beyond DIY
+
+Mobile app for Belfast, Northern Ireland, connecting landlords, HMO operators and homeowners with verified tradespeople.
+
+| Folder | What it is |
+|---|---|
+| `supabase/` | Database: schema, demo data and security tests, one set per part |
+| `app/` | The Expo (React Native, TypeScript) app |
+| `DECISIONS.md` | Every product, legal and security decision, with "(confirm)" items |
+| `CHANGELOG.md` | What changed in each part |
+| `README-PART-*.md` | Step-by-step install and test guide for each part |
+
+**Never commit** `.env`, `.env.local` or any Supabase secret key. Only the publishable key belongs in the app.
+
+**Database install order (fresh project):**
+`schema.sql` → `seed.sql` (set the demo password first) → `schema-part-0.2.sql` → `seed-part-0.2.sql` → `schema-part-1.sql`,
+then run `tests.sql`, `tests-part-0.2.sql` and `tests-part-1.sql`. Every row should say PASS.

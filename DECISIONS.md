@@ -1,0 +1,212 @@
+# Beyond DIY – Decisions log
+
+Every decision that shapes the build, with the date and who decided. Items marked **(confirm)** need a solicitor, accountant or regulator to check them before real users join. Nothing here is legal advice.
+
+---
+
+## Project and deadline
+
+| Date | Decision | By |
+|---|---|---|
+| 27 Nov 2026 | Start completely from scratch (no earlier code, database or projects). | Founder |
+| 27 Nov 2026 | Keep Part 0.1 (foundation) and Part 0.2 (money, jobs, reviews) as separate parts. | Founder |
+| 27 Nov 2026 | Demo target is about 7 December 2026: one live path (landlord → tenant → tradesperson), with everything else seeded. | Founder |
+| 27 Nov 2026 | Two-factor login is postponed until after the MVP. | Founder |
+| 27 Nov 2026 | Quality bar: OWASP ASVS (backend), OWASP MASVS (mobile), WCAG 2.2 AA, UK GDPR principles, TypeScript strict. | Founder |
+
+## Accounts and organisations
+
+| Decision | Detail |
+|---|---|
+| Self-service sign-up types | owner, manager, tenant, homeowner, tradesperson, worker. **team_member and admin can only be set by admin in SQL.** |
+| No in-app admin | Admin works in the Supabase SQL editor. This removes the most valuable target for attackers. |
+| Homeowners get a one-person organisation | So properties and security rules work the same way for everyone. |
+| Joint landlords | An organisation can have several owners, with exactly one **lead owner** for billing and adding managers. This mirrors the NI Landlord Registration joint owner group. |
+| HMO tools preference | Optional card at owner sign-up (`wants_hmo_tools`). Never required. |
+
+## Properties, rooms and HMO
+
+| Decision | Detail |
+|---|---|
+| Tenancy with no room | Allowed: a whole-property let has `room_id` empty. |
+| Households | The landlord gives each tenancy a household label; joint tenants share one. Each tenancy records how many people live there. |
+| HMO prompt rule | Shown when there are **3 or more people AND 3 or more households** (NI definition: 3+ people forming more than two households, where rent is paid). It is a prompt only; a licence may still be needed. **(confirm with the NI HMO Unit)** |
+| Property type vs letting | "Type" (house, flat, bungalow, maisonette, other) is kept separate from "letting mode" (whole property or by room). |
+| Postcodes | Must be Northern Ireland (BT…) postcodes. |
+| Heating | Oil is listed first (about two-thirds of NI households). Oil tank location, bunding and last service are stored. |
+| Alarms | One record per alarm (smoke, heat, CO), with interlinked yes/no, install and expiry dates, and last test. Shown in the three sections. NI regulations need interlinked smoke and heat alarms. **(confirm detail against the DfC guidance)** |
+| Fire detection system | Separate record: grade A–D and category. A certificate is expected for grades A–C. **(confirm)** |
+| Certificates | One table: gas safety record (annual), EICR (at least every 5 years), landlord registration (3 years), HMO licence, EPC **(confirm EPC rules)**, fire alarm certificate. |
+| Archiving | Properties are archived, not erased, so history is kept. Only the lead owner can archive, and only once no tenancy is active. |
+
+## Tenants
+
+| Decision | Detail |
+|---|---|
+| Invite codes | 8 characters from an alphabet with no look-alike characters (no 0/O, 1/I/L). Single use, 7-day expiry, one live code per tenancy. |
+| Code storage | Only a SHA-256 hash with a server-side secret is stored. The plain code is shown to the landlord once. |
+| Brute-force protection | 5 wrong attempts per account in 15 minutes locks that account out for 15 minutes. |
+| What tenants control | Best visit times, pets (only if the property allows pets) and consents. Nothing else. |
+| Safe-access notes | Separate table. Only owners and assigned managers can read them (not tenants, not Beyond DIY team members). |
+
+## Managers
+
+| Decision | Detail |
+|---|---|
+| Joining | The landlord invites by email, or the manager asks to join using the landlord's email and the landlord approves. |
+| Pending invites by email | Allowed before the manager has an account. Only claimable once the manager has **confirmed** that email address. |
+| Probing protection | Asking to join gives the same response whether or not the landlord exists. |
+| Limits | Managers see only the properties assigned to them. They can't add properties, assign themselves, add managers, or see billing. |
+
+## Tradespeople and workers
+
+| Decision | Detail |
+|---|---|
+| Business | Sole trader, limited company or partnership. Companies House and VAT numbers are optional and format-checked. |
+| One employer | A worker can have only one active employer at a time (MVP). |
+| Verification | Only admin can change verification status. Tradespeople and workers can't verify themselves (enforced and tested). |
+| Right to work | Method, date, result and follow-up date stored. Section 48 of the Border Security, Asylum and Immigration Act 2025 (in force 1 Oct 2026) appears to bring online matching services into right-to-work checks. **(confirm with an immigration solicitor)** |
+
+## Plans and billing
+
+| Decision | Detail |
+|---|---|
+| Storage | Plans and prices live in tables. Money in whole pence; commission in basis points (800 = 8%). |
+| Landlord tiers | Starter £9 (8%), Starter Plus £19 (7%), Growth £45 (6%), HMO Pro £79 (5%), Enterprise £299 (5%, bespoke). |
+| Not yet decided (Part 11) | Property bands per tier; whether single-property landlords are included; whether Starter is free or £9; discounts for 3, 6 and 12 months. |
+| Homeowner price | Left empty ("TBC"). Admin adds it with one SQL line. |
+| Subscriptions | Renewal, reminder and cancellation dates stored, ready for the DMCC subscription rules from January 2027. **(confirm whether landlords count as consumers)** |
+
+## Beyond DIY managing a property
+
+| Decision | Detail |
+|---|---|
+| Feature flag | `beyond_diy_managed`, **off** by default. |
+| Opting in | Lead owner only. Must accept the commission conflict-of-interest notice. For HMOs, must also accept that a managing agent has to be named on the licence and pass the council's fit and proper test. **(confirm)** |
+| Team members | Assigned by admin. They can see the property but never tenants' safe-access notes. |
+
+## Security design
+
+| Decision | Detail |
+|---|---|
+| Row Level Security | On for every public table (tested). |
+| Column-level grants | Each table grants only the exact columns a user may change. Account type, verification status, organisation, archive flag and management flag can't be changed by users. |
+| FORCE RLS not used | Earlier I said rules would be "forced". I changed this: forcing would break the trusted helper functions, and the only role it would restrict is the database owner, which is the admin. All protection that matters (API users) is still enforced and tested. |
+| Private schema | Helpers, audit log, secrets and attempt counters live in `private`, which the API never exposes. |
+| Locked functions | Every privileged function has an empty search path (tested). |
+| Audit log | Append-only, even for admin (tested). Never stores invite code hashes. |
+| Storage | Three private buckets with size limits and allowed file types. Paths include the organisation and property, and are checked on every read and upload. |
+| Account deletion | Deleting a person works cleanly (UK GDPR erasure), and links to them are cleared (tested). |
+| Demo data | All demo accounts use @example.com and one demo password that the founder sets before running seed.sql. |
+
+## Out-of-code actions before real users
+
+- Pay the ICO data protection fee (required unless exempt). **(confirm tier)**
+- Solicitor review: right to work, PayPal holding funds (Beyond DIY must not hold customer money), the dispute rule, public reviews of tenants (NI defamation law), subscription terms.
+- Decide whether to move to the Supabase Pro plan before real data (backups, leaked-password protection). **(confirm current plan features)**
+
+---
+
+# Part 0.2 decisions (27 November 2026)
+
+Defaults you accepted (questions 13–26), plus decisions I made while building. Those I made are marked **(my call: tell me to change it)**.
+
+## Reporting and approval
+
+| Decision | Detail |
+|---|---|
+| Who can report | Tenants (for their home), owners, assigned managers, assigned team members, homeowners. |
+| Approval | A tenant's report waits for the landlord, unless it's an emergency. Reports by the landlord side go straight to dispatch. |
+| Who approves reports | Owners **and assigned managers**. **(my call)** |
+| Emergency rules in the database | Gas smell, carbon monoxide, fire or smoke, sparks, and water near electrics are detected from the words used, even if the app missed it. The app shows the red screen (999, Gas Emergency Line 0800 002 001). |
+| Emergencies go to the right trade | A gas or CO emergency is sent to a Gas Safe engineer, and sparks or water near electrics to an electrician, whatever category was picked. **(my call)** |
+| Heating oil leak | Marked **urgent (amber)**, not a 999 emergency. Still needs landlord approval. |
+| "Heating" category | Routed by the property's fuel: oil → oil heating engineer, gas or LPG → Gas Safe, heat pump → F-gas, electric → electrician. |
+| "Not sure" | The landlord picks the right category when approving. |
+| Extra categories | Oil heating, damp and mould, drainage, locks and security, appliances. |
+
+## Who may attend
+
+| Decision | Detail |
+|---|---|
+| Going live | The business must be verified, the owner's account verified, and every **legal** and **Beyond DIY standard** credential for the trade verified and in date. |
+| Legal | Gas Safe for gas. F-gas for heat pumps and air conditioning (EU F-gas rules apply in NI). |
+| Beyond DIY standard (not legally required in NI) | NICEIC **or** NAPIT for electrical; OFTEC for oil; public liability insurance for every trade. **(insurance for all trades is my call)** |
+| Optional badges | WaterSafe, NFRC. |
+| Handymen | Eligible only for carpentry, painting, flooring, locks and security, and appliances. **Never gas or electrical** (tested). |
+| Workers | Only verified workers of the accepting business can be sent (tested). |
+| Credentials | Tradespeople add them; only admin verifies. Editing a verified credential sends it back to review (tested). |
+
+## Dispatch
+
+| Decision | Detail |
+|---|---|
+| One at a time | The closest eligible, available tradesperson is alerted for **15 seconds** (the `dispatch_offer_seconds` setting), then the next closest. |
+| Countdown | The app calls `dispatch_tick` when the countdown ends (no background timers in the MVP). |
+| Nobody left | The job is marked "no tradesperson" so the landlord can see it. |
+| Address | Hidden until accepted. Before that, the tradesperson sees only the area (e.g. "BT7, Belfast"), distance and description. |
+| After accepting | Address, room, general access notes and the tenant's best visit times. **The tenant's private safe-access notes are never shared with tradespeople.** **(my call)** |
+| ETA | Simulated: distance at 30 km/h plus 5 minutes (setting `assumed_speed_kmh`). |
+| Job code | `BD-` plus 4 characters from the safe alphabet, e.g. `BD-7K3Q`, shown to the tenant with the attendee's name and photo. |
+
+## Money
+
+| Decision | Detail |
+|---|---|
+| Who approves prices | **Property owners only.** Managers can see quotes but can't approve them or see payments. **(my call)** |
+| Commission | Added on top at the landlord's plan rate, locked on the job when the first quote is accepted. With no plan, the `default_commission_bps` setting (8%) is used. |
+| Rounding | Each line, and the commission, rounds to the nearest penny, half up. **(confirm with accountant)** |
+| VAT | Prices are entered including any VAT; an optional "VAT included" figure is stored for receipts. Commission is worked out on the total. **(confirm)** |
+| Holding money | Accepted service fees are "held" by the payment **provider** (placeholder now, PayPal later). Beyond DIY never holds funds. **(confirm with solicitor)** |
+| Dispute rule shown first | The landlord must accept the dispute rule before the service fee is taken (version `dispute-rule-v1` recorded). |
+| Parts | Paid to the tradesperson in full **once the supplier invoice is uploaded**. |
+| Closing | When the tradesperson closes the job with the required evidence, the held service fee is released: full price to the tradesperson, commission to Beyond DIY. There is no separate landlord sign-off step. **(my call: say if you want landlords to confirm)** |
+| Standard dispute rule | Either side can use it after the visit and before parts are agreed. 35% of the service fee is kept (setting `dispute_keep_bps`); of that, the plan rate goes to Beyond DIY and the rest to the tradesperson; everything else is refunded. Your example is tested exactly. Disputes after the work are handled by admin. **(confirm wording with solicitor)** |
+
+## Evidence
+
+| Decision | Detail |
+|---|---|
+| Every job | At least one before photo and one after photo. |
+| Gas and electrical jobs | Also a part photo with batch number, the supplier invoice and a certificate. Gas jobs also need the engineer's Gas Safe ID number. |
+| After closing | No more evidence can be added. |
+
+## Reviews
+
+| Decision | Detail |
+|---|---|
+| When | Only after a closed job whose service fee has been released. |
+| Who reviews whom | Landlord owners and the tenant review the tradesperson. The tradesperson reviews the landlord (the lead owner) and the tenant. |
+| Limits | One review per person per job; one reply by the person reviewed; anyone who can see a review can report it. |
+| Visibility | Reviews of tradespeople and landlords: all signed-in users. Reviews of tenants: verified tradespeople, the tenant and the author only. |
+| Moderation | Admin, in SQL. Hiding a review **always** needs a written reason (enforced). Never hide a review just because it's negative (DMCC Act). |
+
+## Assistant chat log
+
+| Decision | Detail |
+|---|---|
+| Storage | Each person sees only their own messages. Logged as "scripted"; the app can't log anything as "model" (real AI comes later via a server function). |
+| Retention | 90 days (setting `chat_retention_days`). Admin runs `select private.purge_old_chat();` (no scheduled jobs in the MVP). **(confirm retention)** |
+
+---
+
+# Part 1 decisions (27 November 2026)
+
+| Decision | Detail |
+|---|---|
+| Defaults for questions 27–29 | Email confirmation **on**; draft privacy notice and terms with a required tick box; minimum password **12 characters** (letters and a number), set in the app and in Supabase. Founder said "just start building", so defaults were used. |
+| Expo SDK | **58** (latest at build time), Expo Router, TypeScript strict, React Compiler on. Light mode only (as designed). |
+| Sign-in token storage | iPhone Keychain / Android Keystore via `expo-secure-store`, split into chunks, "this device only". (Expo's own Supabase guide uses unencrypted storage; we chose the stronger option.) |
+| Keys in the app | Only the project URL and **publishable** key, in `.env.local` (never committed). The app refuses to start if a secret key is pasted in. |
+| Email confirmation | 6-digit **code** in the email instead of a link, because links don't open reliably in Expo Go. Password reset works the same way. **(my call)** |
+| Consent enforced by the database | Every sign-up must confirm they are 18 or over and accept the draft privacy notice and terms. The database refuses otherwise and records the versions. **(confirm final wording with solicitor)** |
+| Tenant join order | Code entered on step 1 but **checked after the email is confirmed**, so guessing is limited to 5 tries per account. The design shows "Code accepted" before sign-up; that would allow unlimited guessing by visitors. **(my call)** |
+| Data minimisation | Tenants confirm "18 or over" instead of giving a date of birth; no mobile number at join. **(my call: easy to add back)** |
+| Invite code format | Shown as `K7M2-QX9P`. The database accepts it with or without the dash or spaces, in any case. |
+| Worker sign-up | Listed on "Who are you?" as "Worker (invite needed)". Invites appear once the worker's email is confirmed. |
+| Tabs (from the design) | Landlord: Properties, Issues, Team. Manager: Landlords, Issues, Account. Tenant: Report, My issues. Homeowner: Home, History, Account. Tradesperson: Jobs, Team, Payouts, Verify. Worker: Jobs, Verify. Team member: Properties, Account. Admin: no screens. |
+| Account access | A person icon at the top right for roles without an Account tab. |
+| Help button | On every signed-in tab screen; not on sign-up, join, help or emergency screens. Opens a placeholder until Part 2. |
+| Emergency card | Always on the tenant home: 999, and the NI Gas Emergency Line 0800 002 001. Red is used only for this. |
+| Account deletion | "Ask us to delete my account" opens an email to a placeholder address (`privacy@example.com`). **Replace it with your real address before launch.** Admin deletes in SQL (tested in Parts 0.1 and 0.2). |
+| Future features | Shown as greyed-out buttons with the part number, e.g. "Add property (coming in Part 3)". |

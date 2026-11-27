@@ -1,0 +1,45 @@
+import { Stack } from 'expo-router';
+
+import { useAuth } from '@/lib/auth';
+
+/**
+ * Signed-in area. Each account type only gets its own section of the app.
+ * (This is for a tidy experience. The real protection is in the database:
+ * even if someone forced their way to another screen, they would see no data.)
+ */
+export default function AppLayout() {
+  const { profile } = useAuth();
+  const t = profile?.account_type;
+
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#ffffff' } }}>
+      <Stack.Protected guard={t === 'owner'}>
+        <Stack.Screen name="owner" />
+      </Stack.Protected>
+      <Stack.Protected guard={t === 'manager'}>
+        <Stack.Screen name="manager" />
+      </Stack.Protected>
+      <Stack.Protected guard={t === 'tenant'}>
+        <Stack.Screen name="tenant" />
+        <Stack.Screen name="join-home" />
+        <Stack.Screen name="about-stay" />
+      </Stack.Protected>
+      <Stack.Protected guard={t === 'homeowner'}>
+        <Stack.Screen name="homeowner" />
+      </Stack.Protected>
+      <Stack.Protected guard={t === 'tradesperson'}>
+        <Stack.Screen name="trade" />
+      </Stack.Protected>
+      <Stack.Protected guard={t === 'worker'}>
+        <Stack.Screen name="worker" />
+      </Stack.Protected>
+      <Stack.Protected guard={t === 'team_member'}>
+        <Stack.Screen name="team" />
+      </Stack.Protected>
+
+      <Stack.Screen name="account" />
+      <Stack.Screen name="help" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="no-access" />
+    </Stack>
+  );
+}

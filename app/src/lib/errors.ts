@@ -1,0 +1,43 @@
+/**
+ * Turn technical errors into plain-English messages.
+ * Raw database or network errors are never shown to users (they can leak details).
+ */
+type ErrorLike = { message?: string; code?: string; status?: number } | null | undefined;
+
+const KNOWN: { test: RegExp; message: string }[] = [
+  { test: /invalid login credentials/i, message: 'That email and password do not match. Check them and try again.' },
+  { test: /email not confirmed/i, message: 'Please confirm your email first. We sent you a 6-digit code.' },
+  { test: /token has expired|otp.*expired|invalid.*otp|token.*invalid/i, message: 'That code is wrong or has expired. Ask for a new one.' },
+  { test: /rate limit|too many requests|security purposes/i, message: 'Too many attempts. Please wait a few minutes and try again.' },
+  { test: /password should be at least|weak password|password.*characters/i, message: 'Choose a longer password (at least 12 characters).' },
+  { test: /user already registered/i, message: 'An account with this email may already exist. Try signing in.' },
+  { test: /network request failed|fetch failed|failed to fetch/i, message: 'No connection. Check your internet and try again.' },
+  { test: /accept the privacy notice|consent/i, message: 'Please accept the privacy notice and terms to continue.' },
+  {
+    test: /database error saving new user/i,
+    message: 'We could not create your account. Check both boxes are ticked, then try again. If it keeps happening, contact us.',
+  },
+  { test: /invalid account type/i, message: 'That account type is not available.' },
+];
+
+/** Messages written for users in our own database functions are safe to show as they are. */
+const SAFE_DB_MESSAGES = [
+  'Too many attempts',
+  'That code is not valid',
+  'Only tenant accounts can use an invite code',
+  'This tenancy is no longer available',
+  'Welcome to your new home',
+  'Pets are not allowed',
+];
+
+export function friendlyError(err: unknown, fallback = 'Something went wrong. Please try again.'): string {
+  const e = err as ErrorLike;
+  const msg = e?.message ?? (typeof err === 'string' ? err : '');
+  if (!msg) return fallback;
+  const safe = SAFE_DB_MESSAGES.find((s) => msg.startsWith(s));
+  if (safe) return msg;
+  const known = KNOWN.find((k) => k.test.test(msg));
+  if (known) return known.message;
+  if (__DEV__) console.warn('[unhandled error]', msg);
+  return fallback;
+}
