@@ -7,6 +7,7 @@ import { ErrorState, LoadingState, Screen } from '@/components/screen';
 import { AppText, Banner, Button, Card, Chip, TextField } from '@/components/ui';
 import { addRoom, loadMyOrg, loadPropertyBundle, type PropertyBundle } from '@/features/property/api';
 import { DocumentsList } from '@/features/property/documents';
+import { TenantsSection } from '@/features/tenancy/tenants-section';
 import { useQuery } from '@/hooks/use-query';
 import { useAuth } from '@/lib/auth';
 import { expiryState, isoToUk } from '@/lib/dates';
@@ -85,6 +86,8 @@ export default function PropertyPage() {
         </Card>
       ) : null}
 
+      <Button label="Report a problem here" icon="construct" onPress={() => router.push({ pathname: '/report/new', params: { propertyId: p.id } })} />
+
       {p.letting_mode === 'by_room' ? <RoomsSection bundle={b} onChanged={q.reload} /> : null}
 
       <SectionTitle>The basics</SectionTitle>
@@ -143,12 +146,7 @@ export default function PropertyPage() {
         </>
       ) : null}
 
-      {!isHomeowner ? (
-        <>
-          <SectionTitle>Tenants</SectionTitle>
-          <Button label="Invite a tenant (coming in Part 4)" kind="locked" icon="person-add" />
-        </>
-      ) : null}
+      {!isHomeowner ? <TenantsSection propertyId={p.id} /> : null}
     </Screen>
   );
 }

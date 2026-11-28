@@ -202,6 +202,8 @@ export async function loadWorkers(): Promise<WorkerRow[]> {
 
 export type TenantHome = {
   tenancyId: string;
+  propertyId: string;
+  roomId: string | null;
   address: string;
   town: string;
   roomName: string | null;
@@ -214,7 +216,7 @@ export type TenantHome = {
 export async function loadTenantHome(): Promise<TenantHome | null> {
   const { data, error } = await supabase
     .from('tenancies')
-    .select('id, start_date, status, rooms(name), properties(address_line1, town, pets_allowed, pets_conditions)')
+    .select('id, property_id, room_id, start_date, status, rooms(name), properties(address_line1, town, pets_allowed, pets_conditions)')
     .eq('status', 'active')
     .order('start_date', { ascending: false })
     .limit(1)
@@ -226,6 +228,8 @@ export async function loadTenantHome(): Promise<TenantHome | null> {
   const room = one(data.rooms as unknown as { name: string } | { name: string }[] | null);
   return {
     tenancyId: data.id as string,
+    propertyId: data.property_id as string,
+    roomId: (data.room_id as string | null) ?? null,
     address: prop?.address_line1 ?? 'Your home',
     town: prop?.town ?? '',
     roomName: room?.name ?? null,

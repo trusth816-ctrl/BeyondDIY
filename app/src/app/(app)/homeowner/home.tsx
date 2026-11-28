@@ -16,7 +16,9 @@ export default function HomeownerHome() {
       {!q.loading && !hasHome ? (
         <Button label="Tell us about your home" icon="home" onPress={() => router.push('/property/new')} style={{ marginTop: 0, marginBottom: 12 }} />
       ) : null}
-      <Button label="Report a problem (coming in Part 5)" kind="locked" icon="construct" style={{ marginTop: 0, marginBottom: 12 }} />
+      {hasHome ? (
+        <Button label="Report a problem" icon="construct" onPress={() => router.push('/report/new')} style={{ marginTop: 0, marginBottom: 12 }} />
+      ) : null}
     </PropertiesScreen>
   );
 }

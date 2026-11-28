@@ -1,7 +1,8 @@
+import { router } from 'expo-router';
 import { Linking, View } from 'react-native';
 
 import { ErrorState, LoadingState, Screen } from '@/components/screen';
-import { AppText, Button, Card, Chip } from '@/components/ui';
+import { AppText, Button, Card, Chip, LinkText } from '@/components/ui';
 import { formatDate, loadTenantHome } from '@/features/data';
 import { AccountButton } from '@/features/shared-screens';
 import { useAuth } from '@/lib/auth';
@@ -26,10 +27,17 @@ export default function TenantReport() {
           <View style={{ flexDirection: 'row', marginTop: 6 }}>
             <Chip label="Tenant" />
           </View>
+          <LinkText label="Visit times, pets and privacy" hint="Opens your tenant profile" onPress={() => router.push('/my-home')} />
         </Card>
       ) : null}
 
-      <Button label="Report a problem (coming in Part 5)" kind="locked" icon="construct" />
+      {q.data ? (
+        <Card tone="tint" animate={false} style={{ marginTop: 12 }}>
+          <AppText variant="h2">Something broken?</AppText>
+          <AppText>Report it and we send a verified tradesperson.</AppText>
+          <Button label="Report a problem" icon="construct" onPress={() => router.push('/report/new')} />
+        </Card>
+      ) : null}
 
       {/* Emergency information is always visible. Red is used ONLY for emergencies. */}
       <Card tone="emergency" animate={false} style={{ marginTop: 16 }}>

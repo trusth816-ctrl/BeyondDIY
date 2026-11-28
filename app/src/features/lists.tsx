@@ -40,6 +40,7 @@ function issueChip(i: IssueRow) {
     return <Chip label="Needs approval" tone="attention" />;
   if (i.is_urgent) return <Chip label="Urgent" tone="attention" />;
   if (i.status === "declined") return <Chip label="Declined" tone="grey" />;
+  if (i.status === "cancelled") return <Chip label="Cancelled" tone="grey" />;
   if (i.jobStatus === "closed") return <Chip label="Done" tone="verified" />;
   return <Chip label="In progress" tone="teal" />;
 }
@@ -54,7 +55,13 @@ export function IssueCards({
   return (
     <>
       {rows.map((i, idx) => (
-        <Card key={i.id} delay={Math.min(idx, 6) * 60}>
+        <Pressable
+          key={i.id}
+          onPress={() => router.push({ pathname: "/issue/[id]", params: { id: i.id } })}
+          accessibilityRole="button"
+          accessibilityLabel={`${i.category}. ${i.description}. Open report`}
+        >
+        <Card delay={Math.min(idx, 6) * 60}>
           <View
             style={{
               flexDirection: "row",
@@ -79,6 +86,7 @@ export function IssueCards({
               .join(" · ")}
           </AppText>
         </Card>
+        </Pressable>
       ))}
     </>
   );

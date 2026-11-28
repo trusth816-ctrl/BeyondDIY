@@ -74,10 +74,12 @@ export default function Verify() {
         onSubmitEditing={submit}
       />
       <Button label="Confirm" onPress={submit} loading={busy} />
-      <Button label="I tapped the link: sign in" kind="secondary" onPress={() => router.replace('/sign-in')} />
       <Card tone="tint" animate={false} style={{ marginTop: 12 }}>
         <AppText variant="small" style={{ color: colors.teal }}>
           Got a link instead of a code? Tap the link in the email to confirm, then come back and sign in.
+        </AppText>
+        <AppText variant="small" style={{ marginTop: 6 }}>
+          No email after a few minutes? Check spam. If you already have an account with this email, we don’t send a new code: sign in, or reset your password.
         </AppText>
         <Button label="I’ve confirmed by link: sign in" kind="secondary" onPress={() => router.replace('/sign-in')} />
       </Card>

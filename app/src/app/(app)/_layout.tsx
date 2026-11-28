@@ -23,6 +23,7 @@ export default function AppLayout() {
         <Stack.Screen name="tenant" />
         <Stack.Screen name="join-home" />
         <Stack.Screen name="about-stay" />
+        <Stack.Screen name="my-home" />
       </Stack.Protected>
       <Stack.Protected guard={t === 'homeowner'}>
         <Stack.Screen name="homeowner" />
@@ -40,6 +41,12 @@ export default function AppLayout() {
       {/* Property pages: landlords, managers, homeowners and team members (data access is decided by the database). */}
       <Stack.Protected guard={t === 'owner' || t === 'manager' || t === 'homeowner' || t === 'team_member'}>
         <Stack.Screen name="property" />
+      </Stack.Protected>
+
+      {/* Reporting a problem and following a report: tenants and the property side. */}
+      <Stack.Protected guard={t === 'tenant' || t === 'owner' || t === 'manager' || t === 'homeowner' || t === 'team_member'}>
+        <Stack.Screen name="report" />
+        <Stack.Screen name="issue" />
       </Stack.Protected>
 
       <Stack.Screen name="account" />

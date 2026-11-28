@@ -266,3 +266,24 @@ Defaults you accepted (questions 13–26), plus decisions I made while building.
 | Uploads | Camera, photo library or PDF; JPEG, PNG, HEIC or PDF up to 10 MB; saved privately under `{organisation}/{property}/…`. The database refuses any record pointing outside that folder, or with `..` (tested). Viewing uses a link that works for 60 seconds. |
 | Security fix | Reading a property straight after creating it was refused by the Part 0.1 rule (it looked the property up by id before it had fully saved). The rule now checks the property's organisation directly. All earlier tests still pass. |
 | Who can add | Landlords (any owner of the organisation) and homeowners. Managers can edit assigned properties but not add new ones. |
+
+## Tenancies and invites (Part 4)
+
+- **One code per invite, shown once.** Only a peppered hash is stored. A lost code means making a new one, which revokes the old one. Codes last 7 days; 5 wrong tries in 15 minutes locks redeeming.
+- **Landlord sets, tenant can't change:** room, dates, household, number of people, safe-access notes. **Tenant sets:** visit times, pets, photo consent. Tenants never see safe-access notes.
+- **Safe-access notes are practical only** (e.g. "ring twice, hard of hearing"), max 500 characters, with a hint not to record diagnoses (UK GDPR special category data – confirm wording with an adviser).
+- **Ending a tenancy** is a status change, not a delete: past reports and the audit trail stay. Unused codes are revoked automatically by the database, not the app.
+- **Pets rule:** if a landlord turns pets off, existing pet records stay (we don't silently delete what a tenant told us). The landlord sees a warning and the tenant sees a notice. Whether a landlord can refuse pets is a tenancy/legal matter (confirm NI rules).
+- **Shared preferences form** used in both join step 2 and My home, so the two can't drift apart.
+
+## Reporting a problem (Part 5)
+
+- **The check before sending is fixed rules, not AI.** The design says "Our AI checks it first"; the app says "We've checked your report" and states the checks are automatic. A real AI can be added later behind the same safety rules (as with the assistant). Saying it's AI when it isn't would mislead users.
+- **Emergency rules run twice:** in the app while typing, and again in the database when saved. The database always wins, so a report can't be stored as non-urgent if its words say emergency.
+- **No home tips for gas, electrics or any emergency.** Only "stay safe" steps and phone numbers (999, Gas Emergency 0800 002 001, NIE Networks 03457 643 643).
+- **Emergencies never wait:** photos upload in the background after the emergency screen opens.
+- **Spam limit:** 10 non-emergency reports per person per hour (`max_reports_per_hour` in app settings). Emergencies are never limited.
+- **Photos are private:** stored in `job-media/{report}/`, max 6, viewed through 5-minute links. Camera and gallery photos are re-compressed with location data turned off (confirm on a real phone that GPS isn't kept).
+- **Who sees the reporter's name:** landlord side and the reporter see the full name; a tradesperson on the job sees the first name only.
+- **Cancel:** only while waiting for approval. After approval, stopping a job is handled with the tradesperson (later part).
+- **Declining:** the landlord can add a reason (max 500 characters) that the tenant sees. Whether a repair can lawfully be declined depends on the tenancy and NI repair duties (confirm).

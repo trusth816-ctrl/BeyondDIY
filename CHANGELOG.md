@@ -1,5 +1,44 @@
 # Changelog
 
+## Part 5 – Report a problem, emergency screen, approve or decline (28 November 2026)
+
+**Status:** TypeScript strict and lint pass; the iOS bundle builds; 59 unit tests pass (19 new for report checks). Database: 23 new tests pass, and all 197 earlier tests still pass. **Not yet opened on a real phone.**
+
+### Added
+- **Report a problem** (`report/new.tsx`) for tenants, landlords, managers, team members and homeowners: 1) kind of problem and where, 2) what's happening plus up to 6 photos, 3) our check (category, urgency, safe tips), then send.
+- **Live emergency detection** while typing (gas, CO, fire/smoke, sparks, water near electrics) with call buttons for 999, the NI Gas Emergency Line and NIE Networks. Emergencies skip approval.
+- **Emergency screen** (`report/emergency.tsx`): safety steps first, then whether a verified tradesperson is being alerted, and the job code.
+- **Report page** (`issue/[id].tsx`): description, photos (private, 5-minute links), progress timeline, add photos, cancel, and for the landlord side **Approve and find a tradesperson** (with a category for "Not sure") or **Decline** with a reason the tenant can see.
+- Issue lists open the report page; reports waiting for approval are shown first with a count. "Report a problem" buttons on the tenant home, homeowner home, landlord/manager Issues tabs and the property page.
+- `features/issues/`: `triage.ts` (+ tests), `api.ts`, `emergency-card.tsx`, `photo-strip.tsx`, `pick-photos.ts`.
+- `supabase/schema-part-5.sql`: max 10 non-emergency reports per person per hour (emergencies never limited); photo checks (own folder only, 6 max, open reports only, no access = refused first); `cancel_issue()`; `issue_reporter_name()` (full name for the landlord side, first name only for a tradesperson).
+- `supabase/tests-part-5.sql`: 23 tests.
+
+### Removed
+- `app/src/lib/upload.ts` (an unused early helper).
+
+### Fixed (after Part 5)
+- **Tenant preferences wouldn't save** ("permission denied for table tenant_preferences"): the app used an upsert, which needs permission to change `tenancy_id`. It now updates, then inserts if there's no row. No database change.
+- "Check your email" screen explains that no new code is sent if the email already has an account.
+
+## Part 4 – Tenant invites, tenant profile and pets rule (28 November 2026)
+
+**Status:** TypeScript strict and lint pass; the iOS bundle builds; 40 unit tests pass. Database: 16 new tests pass, and all 181 earlier tests still pass. **Not yet opened on a real phone.**
+
+### Added
+- **Invite a tenant** (`property/invite.tsx`): pick a vacant room (or whole property), dates, household name, number of people and optional safe-access notes, then get a one-time 8-character code to copy or share. If any step fails, the half-made tenancy is cancelled.
+- **Tenancy page** (`property/tenancy.tsx`): details, edit household/people/end date/notes, see the tenant's preferences, make a new code (old one stops working), remove tenant or cancel invite.
+- **Tenants section** on the property page with status chips (Tenant, Invite sent, Code expired, No code yet) and a pets warning.
+- **My home** (`my-home.tsx`): tenant profile: visit times, pets (only if allowed), privacy and photo consent. Linked from the tenant home screen.
+- `features/tenancy/`: `api.ts`, `preferences-form.tsx` (shared by join step 2 and My home), `invite-code-card.tsx`, `tenants-section.tsx`.
+- `supabase/schema-part-4.sql`: ending a tenancy revokes unused codes and fills the end date; safe-access notes 1–500 characters; `pets_rule_conflicts()` for the landlord warning.
+- `supabase/tests-part-4.sql`: 16 tests.
+- `schema-part-4.sql` is safe to run more than once (fixes "function already exists" on a second run).
+
+### Changed
+- `about-stay.tsx` now uses the shared preferences form.
+- The locked "Invite a tenant (coming in Part 4)" button is replaced by the live Tenants section.
+
 ## Part 3 – Add property, rooms, HMO details and documents (27 November 2026)
 
 **Status:** TypeScript strict and lint pass; the iOS bundle builds; 40 unit tests pass (4 new for dates). Database: 20 new tests pass, and all 161 earlier tests still pass. **Not yet opened on a real phone.**

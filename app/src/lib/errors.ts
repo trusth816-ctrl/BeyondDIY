@@ -22,6 +22,7 @@ const KNOWN: { test: RegExp; message: string }[] = [
     message: 'We could not create your account. Check both boxes are ticked, then try again. If it keeps happening, contact us.',
   },
   { test: /invalid account type/i, message: 'That account type is not available.' },
+  { test: /^not allowed$/i, message: 'You don’t have access to this. If you think that’s wrong, contact your landlord.' },
 ];
 
 /** Messages written for users in our own database functions are safe to show as they are. */
@@ -32,6 +33,18 @@ const SAFE_DB_MESSAGES = [
   'This tenancy is no longer available',
   'Welcome to your new home',
   'Pets are not allowed',
+  // Part 5: reports
+  'You have sent a lot of reports',
+  'A report can have up to 6 photos',
+  'Photos can only be added to open reports',
+  'This job is finished',
+  'Only reports that are waiting for approval',
+  'This report has already been decided',
+  'Choose a category',
+  'Choose a specific category',
+  'Only photos (JPEG',
+  'That photo is over 10 MB',
+  'The report was not saved',
 ];
 
 export function friendlyError(err: unknown, fallback = 'Something went wrong. Please try again.'): string {
