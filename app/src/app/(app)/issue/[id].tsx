@@ -7,6 +7,8 @@ import { ErrorState, LoadingState, Screen } from '@/components/screen';
 import { AppText, Banner, Button, Card, Chip, TextField } from '@/components/ui';
 import { cancelIssue, decideIssue, loadIssueDetail, uploadIssuePhotos, whenText, type IssueDetail } from '@/features/issues/api';
 import { EmergencyCard } from '@/features/issues/emergency-card';
+import { DispatchCard } from '@/features/jobs/dispatch-card';
+import { QuotesSection } from '@/features/money/quotes-section';
 import { pickPhotos } from '@/features/issues/pick-photos';
 import { PhotoStrip } from '@/features/issues/photo-strip';
 import { CATEGORY_LABELS, MAIN_CATEGORIES, MAX_PHOTOS, MORE_CATEGORIES, timeline, type CategoryCode, type StepState } from '@/features/issues/triage';
@@ -182,6 +184,25 @@ export default function IssuePage() {
             </>
           )}
         </>
+      ) : null}
+
+      {i.job ? (
+        <>
+          <SectionTitle>{['dispatching', 'no_tradesperson', 'needs_category'].includes(i.job.status) ? 'Finding a tradesperson' : 'Who’s coming'}</SectionTitle>
+          <DispatchCard jobId={i.job.id} jobStatus={i.job.status} landlordSide={landlordSide} onChanged={q.reload} />
+          {!['dispatching', 'no_tradesperson', 'needs_category'].includes(i.job.status) ? (
+            <AppText variant="small">When they arrive, ask them for job code {i.job.code}. Only let in someone who knows it.</AppText>
+          ) : null}
+        </>
+      ) : null}
+
+      {i.job && landlordSide ? (
+        <QuotesSection
+          jobId={i.job.id}
+          jobStatus={i.job.status}
+          canApprove={profile?.account_type === 'owner' || profile?.account_type === 'homeowner'}
+          onChanged={q.reload}
+        />
       ) : null}
 
       <SectionTitle>Progress</SectionTitle>

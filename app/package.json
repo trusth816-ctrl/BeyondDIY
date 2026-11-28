@@ -50,7 +50,7 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test:assistant": "tsx --test src/features/assistant/assistant.test.ts",
-    "test": "tsx --test src/lib/dates.test.ts src/features/assistant/assistant.test.ts src/features/issues/triage.test.ts"
+    "test": "tsx --test src/lib/dates.test.ts src/features/assistant/assistant.test.ts src/features/issues/triage.test.ts src/lib/money.test.ts"
   },
   "private": true
 }

@@ -49,6 +49,20 @@ export default function AppLayout() {
         <Stack.Screen name="issue" />
       </Stack.Protected>
 
+      {/* A job, for the tradesperson or worker on it. */}
+      <Stack.Protected guard={t === 'tradesperson' || t === 'worker'}>
+        <Stack.Screen name="job" />
+      </Stack.Protected>
+
+      {/* Paying for a quote: property owners and homeowners only (managers can't approve prices). */}
+      <Stack.Protected guard={t === 'owner' || t === 'homeowner'}>
+        <Stack.Screen name="pay" />
+      </Stack.Protected>
+      {/* "We couldn't agree": the owner side or the tradesperson. */}
+      <Stack.Protected guard={t === 'owner' || t === 'homeowner' || t === 'tradesperson'}>
+        <Stack.Screen name="dispute" />
+      </Stack.Protected>
+
       <Stack.Screen name="account" />
       <Stack.Screen name="help" options={{ presentation: 'modal' }} />
       <Stack.Screen name="concern" />

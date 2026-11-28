@@ -287,3 +287,25 @@ Defaults you accepted (questions 13–26), plus decisions I made while building.
 - **Who sees the reporter's name:** landlord side and the reporter see the full name; a tradesperson on the job sees the first name only.
 - **Cancel:** only while waiting for approval. After approval, stopping a job is handled with the tradesperson (later part).
 - **Declining:** the landlord can add a reason (max 500 characters) that the tenant sees. Whether a repair can lawfully be declined depends on the tenancy and NI repair duties (confirm).
+
+## Dispatch (Part 6)
+
+- **One tradesperson is asked at a time**, closest first, for `dispatch_offer_seconds` (15 by default; use 120 while testing alone). If they decline or time out, the next closest verified and available person is asked.
+- **The countdown is moved on by the apps** (report page and emergency screen, every 3 seconds). Before launch, also turn on the optional Supabase Cron sweep (every minute) so dispatch moves on when nobody has the app open.
+- **Try again:** when nobody is free, the landlord side can ask everyone again (a new "round"), up to 10 times per job. Tenants see that their landlord can ask again.
+- **Privacy:** before accepting, a tradesperson sees only the category, description, area (postcode district and town) and distance. The address appears after accepting and is hidden again once the job is finished. Customers see the tradesperson as "First L." with business name; no phone numbers are shared through the app.
+- **Base area, not location:** tradespeople pick an area (e.g. South Belfast) instead of sharing GPS, so their home address is never stored. Distances and arrival times are estimates (assumed 30 km/h plus 5 minutes).
+- **Only verified businesses can switch to available** (checked in the database).
+- **Job code at the door:** customers are told to ask for the job code and only let in someone who knows it.
+- **Workers attending** (sending a team member instead of yourself) comes with workers in Part 9.
+
+## Quotes and payments (Part 7)
+
+- **No real money moves.** The pay screen is a clearly labelled placeholder. Pressing "Pay (demo)" records the acceptance and a placeholder payment so the rest of the flow works. A real provider (PayPal) comes after the MVP; the provider, not Beyond DIY, will hold the money **(confirm with solicitor)**.
+- **Accepting and paying are one step**, on the pay screen. The service fee can't be accepted until the dispute rule is ticked (version `dispute-rule-v1` recorded).
+- **The figures come from the database.** The app shows the same half-up rounding (`lib/money.ts`, tested against the design's £80 → £86.40 and £28.00 / £58.40 examples). The "We couldn't agree" screen shows the database's own preview, so what you see is exactly what's settled.
+- **Commission rate** is the landlord's plan rate (demo: Aoife on 7%, others 8% by default), locked on the job at the first accepted quote.
+- **Who sees what:** tenants never see prices; managers and team members see quotes but not payments and can't approve; owners and homeowners approve and pay; tradespeople see their own full price, not the landlord's total.
+- **Taking back a quote** is allowed until it's decided, so a typo can be fixed.
+- **Parts** are paid to the tradesperson in full once the supplier invoice is uploaded (upload comes with evidence in Part 8).
+- **When they can attend** is a simple choice (today, tomorrow, this week) for the MVP; exact time slots can come later.

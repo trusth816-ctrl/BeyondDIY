@@ -39,6 +39,7 @@ export function AppText({
   style?: StyleProp<TextStyle>;
   center?: boolean;
   accessibilityRole?: 'header' | 'text' | 'alert';
+  accessibilityLabel?: string;
   numberOfLines?: number;
   selectable?: boolean;
 }) {

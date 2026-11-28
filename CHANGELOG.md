@@ -1,5 +1,38 @@
 # Changelog
 
+## Part 7 – Quotes, placeholder payments, "We couldn't agree", payouts (28 November 2026)
+
+**Status:** TypeScript strict and lint pass; the iOS bundle builds; 65 unit tests pass (6 new for money). Database: 20 new tests pass, and all 243 earlier tests still pass. **Not yet opened on a real phone. No real money moves.**
+
+### Added
+- **Tradesperson sends quotes** from the job page: service fee (amount, when they can attend, optional note), then a parts quote with up to 20 lines after the fee is paid. They can take back an undecided quote.
+- **Landlord side sees prices** on the report page: the tradesperson's price, Beyond DIY commission (their plan rate), total, attend time, note, and the dispute rule with the real figures. **Owners and homeowners** accept or decline (with a reason); managers and team members can only look. Tenants never see prices.
+- **Pay screen** (`pay/[quoteId].tsx`): breakdown, tick to agree the dispute rule (service fee only), PayPal placeholder, "Pay £X (demo)". Nothing is charged.
+- **We couldn't agree** (`dispute/[jobId].tsx`): for the owner side or the tradesperson, after the visit and before parts are agreed. Shows exactly what's kept, who gets what, and the refund, before confirming.
+- **Payouts tab** for tradespeople: held, paid, parts waiting for an invoice, recent items. Always their full price.
+- `lib/money.ts` (+ tests): pence and basis points, half-up rounding identical to the database, safe parsing of typed pounds.
+- `features/money/`: `api.ts`, `parts.tsx`, `quotes-section.tsx`, `trade-quotes.tsx`.
+- `supabase/schema-part-7.sql`: attend time and note on quotes (`send_quote`), `withdraw_quote`, `dispute_preview` (same sums as settling), `my_payouts`, payments `updated_at` kept current.
+- `supabase/tests-part-7.sql`: 20 tests.
+
+### Fixed
+- Friendly messages for Part 6 dispatch errors (they showed a general "didn't work" message before).
+
+## Part 6 – Dispatch: job requests, accept, who's coming (28 November 2026)
+
+**Status:** TypeScript strict and lint pass; the iOS bundle builds; 59 unit tests pass. Database: 23 new tests pass, and all 220 earlier tests still pass. **Not yet opened on a real phone.**
+
+### Added
+- **Tradesperson Jobs tab:** "Available for jobs" switch and a base area (an area, never a home address); live job requests with a countdown, area and distance (no address), **Accept** / **Decline**; jobs open their own page.
+- **Job page for the tradesperson** (`job/[id].tsx`): description, photos, address (only while the job is open), room, best visit times, access notes, Open in Maps, **I'm on my way** (with arrival time) and **I've arrived**.
+- **On the report page and emergency screen:** "Alerting Declan M." with a live countdown and a progress bar; the next closest is asked when time runs out; "No verified tradesperson is free" with **Try again** for the landlord side; choosing the type of work if it's still "Not sure"; then **who's coming**: name, business, rating, jobs done, ID checked and verified badges, on the way / arrived, and the job code to check at the door.
+- `features/jobs/`: `api.ts`, `dispatch-card.tsx`; `hooks/use-interval.ts` (refreshes only while the screen is open).
+- `supabase/schema-part-6.sql`: dispatch rounds and `retry_dispatch()`; `dispatch_status()`; `job_tradesperson()`; `update_job_progress()`; `sweep_dispatch()` (optional Supabase Cron every minute); the address is hidden once a job is finished; only verified businesses can switch to available.
+- `supabase/tests-part-6.sql`: 23 tests.
+
+### Fixed
+- Tenant preferences save (see Part 5 fixes) and the "Check your email" hint are included.
+
 ## Part 5 – Report a problem, emergency screen, approve or decline (28 November 2026)
 
 **Status:** TypeScript strict and lint pass; the iOS bundle builds; 59 unit tests pass (19 new for report checks). Database: 23 new tests pass, and all 197 earlier tests still pass. **Not yet opened on a real phone.**
