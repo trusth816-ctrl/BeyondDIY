@@ -21,7 +21,7 @@ type DraftLine = { key: string; description: string; qty: string; price: string 
 const newLine = (): DraftLine => ({ key: String(Date.now() + Math.random()), description: '', qty: '1', price: '' });
 
 /** Quotes on the tradesperson's job page: send, wait, take back, parts, and "couldn't agree". */
-export function TradeQuotes({ jobId, jobStatus, onChanged }: { jobId: string; jobStatus: string; onChanged: () => void }) {
+export function TradeQuotes({ jobId, jobStatus, triageDone, onChanged }: { jobId: string; jobStatus: string; triageDone: boolean; onChanged: () => void }) {
   const q = useQuery(() => loadJobMoney(jobId));
   useInterval(q.reload, 15000, jobStatus === 'service_fee_quoted' || jobStatus === 'parts_quoted');
   const [fee, setFee] = useState('');
@@ -101,7 +101,7 @@ export function TradeQuotes({ jobId, jobStatus, onChanged }: { jobId: string; jo
       {partsQuote ? (
         <>
           <MoneyRow label="Parts (accepted)" pence={partsQuote.subtotal} />
-          <AppText variant="small">You’re paid the parts as soon as you upload the supplier invoice (coming in Part 8).</AppText>
+          <AppText variant="small">You’re paid the parts as soon as you add the supplier invoice below.</AppText>
         </>
       ) : null}
 
@@ -122,7 +122,10 @@ export function TradeQuotes({ jobId, jobStatus, onChanged }: { jobId: string; jo
         </Card>
       ) : null}
 
-      {jobStatus === 'accepted' && !pending ? (
+      {jobStatus === 'accepted' && !pending && !triageDone ? (
+        <AppText variant="small">Do the video call first. Your quote unlocks once you record that a visit is needed.</AppText>
+      ) : null}
+      {jobStatus === 'accepted' && !pending && triageDone ? (
         <Card animate={false}>
           <AppText variant="bodyBold">Send your quote</AppText>
           <TextField label="Service fee (inspection and diagnosis), £" value={fee} onChangeText={setFee} keyboardType="decimal-pad" placeholder="80.00" maxLength={10} />
@@ -162,7 +165,7 @@ export function TradeQuotes({ jobId, jobStatus, onChanged }: { jobId: string; jo
           <MoneyRow label="Parts total (you receive)" pence={partsTotal} strong />
           <TextField label="Note to the landlord (optional)" value={note} onChangeText={setNote} multiline maxLength={500} />
           <Button label="Send parts quote" icon="send" loading={busy} onPress={sendParts} />
-          <AppText variant="small">No parts needed? Close the job once the work is done (coming in Part 8).</AppText>
+          <AppText variant="small">No parts needed? Add your evidence below and close the job once the work is done.</AppText>
         </Card>
       ) : null}
 

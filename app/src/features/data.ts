@@ -170,36 +170,6 @@ export async function loadMyJobs(): Promise<MyJobRow[]> {
   });
 }
 
-export type VerificationSummary = { status: string; businessName: string | null; credentials: { kind: string; status: string; expires_on: string | null }[] };
-
-export async function loadVerification(userId: string): Promise<VerificationSummary> {
-  const [{ data: v }, { data: biz }, { data: creds }] = await Promise.all([
-    supabase.from('account_verifications').select('status').eq('profile_id', userId).maybeSingle(),
-    supabase.from('trade_businesses').select('trading_name').eq('owner_profile_id', userId).maybeSingle(),
-    supabase.from('business_credentials').select('kind, status, expires_on').order('kind'),
-  ]);
-  return {
-    status: (v?.status as string | undefined) ?? 'pending',
-    businessName: (biz?.trading_name as string | undefined) ?? null,
-    credentials: (creds ?? []) as VerificationSummary['credentials'],
-  };
-}
-
-export type WorkerRow = { id: string; email: string; status: string; name: string | null; verified: boolean };
-
-export async function loadWorkers(): Promise<WorkerRow[]> {
-  const { data, error } = await supabase
-    .from('worker_links')
-    .select('id, invited_email, status, profiles!worker_links_worker_profile_id_fkey(full_name)')
-    .in('status', ['invited', 'active'])
-    .order('created_at');
-  if (error) throw error;
-  return (data ?? []).map((w) => {
-    const p = one(w.profiles as { full_name: string } | { full_name: string }[] | null);
-    return { id: w.id as string, email: w.invited_email as string, status: w.status as string, name: p?.full_name ?? null, verified: false };
-  });
-}
-
 export type TenantHome = {
   tenancyId: string;
   propertyId: string;

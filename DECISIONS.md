@@ -309,3 +309,50 @@ Defaults you accepted (questions 13–26), plus decisions I made while building.
 - **Taking back a quote** is allowed until it's decided, so a typo can be fixed.
 - **Parts** are paid to the tradesperson in full once the supplier invoice is uploaded (upload comes with evidence in Part 8).
 - **When they can attend** is a simple choice (today, tomorrow, this week) for the MVP; exact time slots can come later.
+
+## Evidence, closing and reviews (Part 8)
+
+- **Closing is the tradesperson's step**, once the service fee is paid and the evidence list is complete. There's no separate landlord sign-off (as decided in Part 0.2 — say if you want landlords to confirm).
+- **Evidence files** live in `job-media/{report}/evidence/`. Only people on the job can upload there; the landlord side can view; tenants don't see evidence. Files are viewed through 5-minute links. No evidence can be added after closing.
+- **Gas and electrical jobs** need a part photo with batch number, the supplier invoice and a certificate; gas also needs the engineer's Gas Safe ID number (6–7 digits).
+- **Reviews are one overall star rating plus an optional comment.** The design's sub-ratings (quality, time keeping, tidiness, value) are shown as prompts in the comment hint for the MVP; separate scores can come later.
+- **Who reviews whom:** owner/homeowner or the tenant rates the tradesperson; the tradesperson rates the landlord and the tenant. One review per person per job, only after a completed, paid job.
+- **Who sees reviews:** about tradespeople and landlords – everyone signed in; about tenants – only verified tradespeople and the tenant. Authors are shown as "First L." with their role. Everyone reviewed gets one public reply. Anyone can report a review; our team decides and always records a reason.
+- **Security review:** I checked every permission check for NULL values after finding one; three were fixed (see the changelog).
+
+## Video triage, video-fix fee and asking again (Part 8.1)
+
+| Decision | Detail |
+|---|---|
+| Video call before quotes | Every job: the tradesperson does a video call before any service fee quote (setting `video_triage_required` = 1). Enforced in the database. **(Founder)** |
+| Provider | Daily.co, free tier. Rooms are created by our Edge Function using a secret key; the app never sees it. Private rooms, personal tokens, 2-hour expiry, max 4 people, chat off, no recording. Opens in the phone's browser. **(Founder, confirm Daily's terms and UK GDPR position)** |
+| Who joins | The person who reported it, plus the landlord side if they want. Housemates who didn't report it can't join. **(Founder)** |
+| Outcomes | Visit needed, Fixed on the call, Not my trade, Emergency. "Start the call" must happen before an outcome can be recorded. **(Founder)** |
+| Video-fix fee | One fixed fee set by Beyond DIY (£25 default, admin can change it), plus commission. The **owner** agrees before the call; managers can't agree prices. Charged only when the fix is confirmed by the person on the call or the landlord side; otherwise refunded in full. Tenants never see the amount. **(Founder)** |
+| No confirmation | If nobody confirms the fix, the fee stays held. An automatic confirmation after a set time can be added later. **(my call)** |
+| Ask again | After "We couldn't agree": the landlord side sends a new request straight away; the tenant's needs approval. The tradesperson they couldn't agree with is skipped, for every follow-up of the same problem. Only one open follow-up at a time. **(Founder)** |
+
+## Verification and workers (Part 9)
+
+| Decision | Detail |
+|---|---|
+| Who reviews | Beyond DIY, in the Supabase SQL editor (`private.review_step`). Nobody can verify themselves; the app can't call the review function. **(my call)** |
+| Required steps (tradesperson) | ID and selfie, right to work, insurance, criminal record check, business and payouts, agreement; plus a trade registration if any of their trades needs one (gas, electrical, oil, heat pumps). Reference and workers are optional. |
+| Required steps (worker) | ID and selfie, right to work, criminal record check, agreement; plus their own Gas Safe registration if they do gas work. Insurance and business are the business owner's. |
+| Right to work | Home Office share code and date of birth, checked by Beyond DIY; then only the outcome and date are kept (share code and date of birth deleted). Irish citizens use their Irish passport or passport card instead (confirm with solicitor). |
+| Criminal record | AccessNI basic check, shared through nidirect; certificate must be from the last 12 months; we record only that it was shared and the date (confirm the timeframe). |
+| ID photos | Stored privately; Beyond DIY should delete them from Storage once verified (confirm the retention period in the privacy notice). |
+| Agreement | Draft wording (`agreement-draft-2026-11`), signed in the app with no review. Solicitor to finalise (confirm). |
+| Changes | Changing a required step (e.g. new insurance) sends the account back to review and switches off "available" until checked. Credentials that expire stop dispatch automatically (since Part 0.2). |
+| Workers | Up to 20 per business; one employer per worker. A worker sent to a gas job needs their own verified Gas Safe registration. |
+| Demo accounts | Declan, Orla, Fergal and Shauna were verified before this checklist existed, so they stay verified until they change a step. |
+
+## Video provider and sharing (Part 8.2)
+
+| Decision | Detail |
+|---|---|
+| Provider | **LiveKit Cloud** (free Build plan) instead of Daily. Open source, so it can later run on our own server without changing the app. **(Founder)** |
+| In-app, still Expo Go | The call opens in a full-screen screen inside the app showing LiveKit's open-source meeting page (meet.livekit.io), joined with our own token. A native in-app call needs a development build, which needs an Apple Developer account on iPhone; that comes after the MVP. **(Founder)** |
+| meet.livekit.io | It's LiveKit's public demo page, fine for the MVP and demo. Before launch, host our own copy of the open-source page or move to the native SDK. **(my call)** |
+| Tokens | Signed by our Edge Function, 2 hours, one room per job (`bd-{job id}`), identity = the user's id, display name = "First L.". Calls aren't recorded. |
+| Sharing without an Apple account | Investors use Expo Go: we publish the app with EAS Update under a free Expo organization and invite their Expo accounts. Android can also get an installable APK. **(Founder)** |

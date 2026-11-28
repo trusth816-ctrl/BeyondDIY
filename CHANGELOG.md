@@ -1,5 +1,70 @@
 # Changelog
 
+## Part 8.2 – In-app video with LiveKit, and sharing the app (28 November 2026)
+
+**Status:** TypeScript strict and lint pass; the iOS and Android bundles build; 69 unit tests pass. The Edge Function type-checks and its token signing was checked against a standard HS256 JWT. No database change. **Not yet tried on a real phone or with a real LiveKit account.**
+
+### Changed
+- **Video calls now use LiveKit instead of Daily, and open inside the app** (a full-screen call screen, still in Expo Go) instead of the browser. "Open in browser" stays as a fallback.
+- `supabase/functions/video-room/index.ts` rewritten for LiveKit: it checks the database for who may join, records the call, and signs a personal 2-hour token for that job's room only. Secrets: `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (the Daily secret is no longer used).
+- Clearer messages when a call can't start (not deployed, not set up, not allowed).
+
+### Added
+- `app/src/app/(app)/call/[jobId].tsx` (the call screen) and the `react-native-webview` package (included in Expo Go).
+
+## Part 9 – Verification steps and workers (28 November 2026)
+
+**Status:** TypeScript strict and lint pass; the iOS bundle builds; 69 unit tests pass. Database: 22 new tests pass, and all 317 earlier tests still pass. **Not yet opened on a real phone.**
+
+### Added
+- **Get verified checklist** (Verify tab) for tradespeople and workers: ID and selfie, right to work (Home Office share code, or Irish citizen), insurance, trade registration (Gas Safe, NICEIC, NAPIT, OFTEC, F-gas), AccessNI basic check, reference (optional), business and payouts (trades you do, UTR/VAT/company number, PayPal placeholder), platform agreement. Each shows Not started / In review / Needs changes (with Beyond DIY's note) / Verified.
+- **Admin review in SQL:** `select * from private.pending_reviews;` and `select private.review_step(...)`. Once every required step is verified, the account and business become verified automatically. Changing a required step sends it back to review and switches off "available".
+- **Your team:** invite a worker (name, email, role, gas work), see their checks, cancel or remove. Workers sign up, accept on their Jobs screen and complete their own checks.
+- **Who is attending?** on a job request: you or a verified worker. Gas jobs need the worker's own verified Gas Safe registration. Customers see exactly who's coming.
+- Tradespeople with no business yet get a "Get verified to receive jobs" prompt on the Jobs tab.
+- `features/verify/`: `api.ts`, `verify-screen.tsx`, `file-slot.tsx`; routes `verify/[step]`, `workers/invite`.
+- `supabase/schema-part-9.sql`, `supabase/tests-part-9.sql` (22 tests).
+
+### Removed
+- The old read-only verification screen and two unused data loaders.
+
+## Part 8.1 – Video call before any quote, video-fix fee, ask again (28 November 2026)
+
+**Status:** TypeScript strict and lint pass; the iOS bundle builds; 69 unit tests pass (4 new). Database: 26 new tests pass, and all 291 earlier tests still pass. The Edge Function type-checks. **Not yet opened on a real phone, and the video call has not been tried with a real Daily account.**
+
+### Added
+- **Video call before any quote.** After accepting, the tradesperson starts a private Daily.co video call (in the browser, up to 4 people, never recorded, expires after 2 hours). The person who reported it joins; the landlord side can join too. The service fee quote stays locked until the outcome is recorded.
+- **Outcomes after the call:** Visit needed (unlocks the quote), Fixed on the call, Not my trade (the next closest is asked; this tradesperson is skipped), It's an emergency.
+- **Video-fix fee:** £25 by default (`video_fix_fee_pence`), plus commission. The **owner** agrees it first (when approving, when reporting their own problem, or on the report page). It's charged only when the person on the call (or the landlord side) taps **Yes, it's fixed**; **No, still broken** refunds it in full and moves to a visit quote. Tenants never see the amount.
+- **After "We couldn't agree":** the timeline now says "Ended before the work: not fixed yet" for everyone, including the tenant. The landlord side can **Find another tradesperson** (straight to dispatch, skipping the one they disagreed with); the tenant can **Ask my landlord again** (needs approval). Lists show "Not fixed".
+- `supabase/functions/video-room/index.ts` (Edge Function), `supabase/schema-part-8.1.sql`, `supabase/tests-part-8.1.sql` (26 tests).
+- `features/video/`: `api.ts`, `trade-triage.tsx`, `customer-video.tsx`.
+
+### Fixed
+- The timeline showed "Visit and repair" as done when a job ended with the "couldn't agree" rule.
+
+### Changed
+- Earlier quote tests (Parts 0.2, 7, 8) switch the video-call rule off inside their own test run, because they test prices directly. The real rule is tested in Part 8.1.
+
+## Part 8 – Evidence, closing the job, reviews, repair history (28 November 2026)
+
+**Status:** TypeScript strict and lint pass; the iOS bundle builds; 65 unit tests pass. Database: 28 new tests pass, and all 263 earlier tests still pass. **Not yet opened on a real phone.**
+
+### Added
+- **Evidence on the tradesperson's job page:** before/after photos, part photo with batch number, supplier invoice and certificate (photo or PDF), with a live checklist. Gas jobs also need the engineer's Gas Safe ID number. **Close job and release payout** works only when everything is there. Adding the supplier invoice pays out accepted parts.
+- **Job done** on the report page: who did it, badges, evidence on file (landlord side, with photos and PDFs), "Added to the property's repair history".
+- **Reviews:** customers (owner, homeowner or the tenant) rate the tradesperson; the tradesperson rates the landlord and the tenant. "See reviews" for a tradesperson (from Who's coming and Job done), with **Report this review**. **Reviews about me** in Account, with one public reply each.
+- **Repair history** on the property page: finished jobs, tradesperson, evidence count, certificate, and the amount paid (owners only).
+- `features/evidence/`: `api.ts`, `trade-evidence.tsx`, `job-done.tsx`, `review-form.tsx`, `stars.tsx`, `history-section.tsx`; routes `reviews/job/[jobId]` and `reviews/mine`.
+- `supabase/schema-part-8.sql`: evidence must be in the job's own folder (max 40); only people on the job can upload into the evidence folder in storage; `tradesperson_reviews`, `my_reviews`, `property_history`.
+- `supabase/tests-part-8.sql`: 28 tests.
+
+### Fixed (security)
+- **Reply to a review:** a person could reply to a review they had written about a tradesperson, because a NULL value slipped through the permission check (from Part 0.2). Now checked strictly.
+- **Cancel a report:** the same NULL issue if the reporter's account had been deleted (from Part 5).
+- **End a worker invite:** the same NULL issue for invites nobody had accepted yet (from Part 0.1).
+- All three now have tests (C8, C9, F1, F2).
+
 ## Part 7 – Quotes, placeholder payments, "We couldn't agree", payouts (28 November 2026)
 
 **Status:** TypeScript strict and lint pass; the iOS bundle builds; 65 unit tests pass (6 new for money). Database: 20 new tests pass, and all 243 earlier tests still pass. **Not yet opened on a real phone. No real money moves.**

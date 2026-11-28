@@ -10,7 +10,7 @@ import { useQuery } from '@/hooks/use-query';
 import { friendlyError } from '@/lib/errors';
 import { disputeSplit, formatPence } from '@/lib/money';
 
-import { ATTEND_LABELS, decideQuote, loadJobMoney, paymentLine, type Quote } from './api';
+import { ATTEND_LABELS, decideQuote, KIND_LABELS, loadJobMoney, paymentLine, type Quote } from './api';
 import { DisputeRuleText, MoneyRow, QuoteBreakdown } from './parts';
 
 const DONE = ['closed', 'settled_by_dispute_rule', 'cancelled'];
@@ -86,7 +86,7 @@ export function QuotesSection({ jobId, jobStatus, canApprove, onChanged }: { job
 
       {live.map((quote) => {
         const pay = money.payments.find((p) => p.quoteId === quote.id);
-        const title = quote.kind === 'service_fee' ? 'Service fee quote' : 'Parts quote';
+        const title = quote.kind === 'video_fix' ? 'Video-fix fee (agreed)' : `${KIND_LABELS[quote.kind]} quote`;
         if (quote.status === 'accepted') {
           return (
             <Card key={quote.id} animate={false}>

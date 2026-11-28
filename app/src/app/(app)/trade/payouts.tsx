@@ -5,7 +5,7 @@ import { Screen } from '@/components/screen';
 import { AppText, Card, Chip } from '@/components/ui';
 import { formatDate } from '@/features/data';
 import { ListStates } from '@/features/lists';
-import { loadPayouts, type PayoutRow } from '@/features/money/api';
+import { KIND_LABELS, loadPayouts, type PayoutRow } from '@/features/money/api';
 import { AccountButton } from '@/features/shared-screens';
 import { useQuery } from '@/hooks/use-query';
 import { formatPence } from '@/lib/money';
@@ -63,12 +63,12 @@ export default function TradePayouts() {
               key={`${r.jobId}-${r.kind}`}
               onPress={() => router.push({ pathname: '/job/[id]', params: { id: r.jobId } })}
               accessibilityRole="button"
-              accessibilityLabel={`${r.category}, ${r.kind === 'parts' ? 'parts' : 'service fee'}, ${formatPence(r.amount)}, ${STATUS[r.status].label}. Open job`}>
+              accessibilityLabel={`${r.category}, ${KIND_LABELS[r.kind].toLowerCase()}, ${formatPence(r.amount)}, ${STATUS[r.status].label}. Open job`}>
               <Card animate={false}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                   <View style={{ flex: 1 }}>
                     <AppText variant="bodyBold">
-                      {r.category} · {r.kind === 'parts' ? 'parts' : 'service fee'}
+                      {r.category} · {KIND_LABELS[r.kind].toLowerCase()}
                     </AppText>
                     <AppText variant="small">
                       {r.jobCode} · {formatDate(r.updatedAt)}

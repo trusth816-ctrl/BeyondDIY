@@ -39,6 +39,9 @@ export function AccountPanel() {
           <AppText variant="small">HMO tools: {profile.wants_hmo_tools ? 'on' : 'off (optional)'}</AppText>
         ) : null}
       </Card>
+      {profile.account_type !== 'manager' && profile.account_type !== 'team_member' ? (
+        <LinkText label="Reviews about me" onPress={() => router.push('/reviews/mine')} />
+      ) : null}
       <LinkText label="Privacy notice (draft)" onPress={() => router.push({ pathname: '/legal', params: { doc: 'privacy' } })} />
       <LinkText label="Terms of use (draft)" onPress={() => router.push({ pathname: '/legal', params: { doc: 'terms' } })} />
       <LinkText

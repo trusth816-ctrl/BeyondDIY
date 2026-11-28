@@ -49,9 +49,14 @@ export default function AppLayout() {
         <Stack.Screen name="issue" />
       </Stack.Protected>
 
-      {/* A job, for the tradesperson or worker on it. */}
+      {/* A job, and verification steps: tradespeople and workers. */}
       <Stack.Protected guard={t === 'tradesperson' || t === 'worker'}>
         <Stack.Screen name="job" />
+        <Stack.Screen name="verify" />
+      </Stack.Protected>
+      {/* Inviting workers: tradespeople (business owners) only. */}
+      <Stack.Protected guard={t === 'tradesperson'}>
+        <Stack.Screen name="workers" />
       </Stack.Protected>
 
       {/* Paying for a quote: property owners and homeowners only (managers can't approve prices). */}
@@ -62,6 +67,12 @@ export default function AppLayout() {
       <Stack.Protected guard={t === 'owner' || t === 'homeowner' || t === 'tradesperson'}>
         <Stack.Screen name="dispute" />
       </Stack.Protected>
+
+      {/* Video calls: anyone on the job or the report (the database decides). Full screen. */}
+      <Stack.Screen name="call" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+
+      {/* Reviews: anyone signed in (the database decides what each person sees). */}
+      <Stack.Screen name="reviews" />
 
       <Stack.Screen name="account" />
       <Stack.Screen name="help" options={{ presentation: 'modal' }} />

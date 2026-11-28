@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ChoiceChips, SwitchRow } from '@/components/form';
-import { EmptyState, ErrorState, LoadingState, Screen } from '@/components/screen';
+import { EmptyState, ErrorState, Screen } from '@/components/screen';
 import { AppText, Banner, Button, Card, Chip } from '@/components/ui';
-import { formatDate, loadJobOffers, loadMyJobs, loadVerification, type JobOfferRow } from '@/features/data';
+import { formatDate, loadJobOffers, loadMyJobs, type JobOfferRow } from '@/features/data';
 import { BASE_AREAS, findMyJobByCode, loadMyBusiness, nearestArea, respondToOffer, saveAvailability, type BaseArea } from '@/features/jobs/api';
 import { ListStates } from '@/features/lists';
+import { loadMyTeam, type TeamMember } from '@/features/verify/api';
 import { PendingInvites } from '@/features/pending-invites';
 import { AccountButton } from '@/features/shared-screens';
 import { useAuth } from '@/lib/auth';
@@ -34,7 +35,16 @@ function AvailabilityCard() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const biz = q.data;
-  if (!biz) return q.error ? <ErrorState message={q.error} onRetry={q.reload} /> : null;
+  if (q.error) return <ErrorState message={q.error} onRetry={q.reload} />;
+  if (!biz) {
+    return q.loading ? null : (
+      <Card tone="attention" animate={false}>
+        <AppText variant="bodyBold">Get verified to receive jobs</AppText>
+        <AppText variant="small">Start with “Business and payouts” on the Verify tab.</AppText>
+        <Button label="Open my checklist" kind="secondary" onPress={() => router.push('/trade/verify')} />
+      </Card>
+    );
+  }
   const area = nearestArea(biz.lat, biz.lng);
 
   async function save(values: { isAvailable?: boolean; area?: BaseArea }) {
@@ -69,8 +79,10 @@ function AvailabilityCard() {
   );
 }
 
-function OfferCard({ o, onDone }: { o: JobOfferRow; onDone: (acceptedCode: string | null) => void }) {
+function OfferCard({ o, team, onDone }: { o: JobOfferRow; team: TeamMember[]; onDone: (acceptedCode: string | null) => void }) {
   const left = useSecondsLeft(o.expires_at);
+  const [attendee, setAttendee] = useState<string>('me');
+  const verifiedWorkers = team.filter((m) => m.status === 'active' && m.verified && m.profileId);
   const [busy, setBusy] = useState<'accept' | 'decline' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const mins = Math.max(5, Math.ceil((Number(o.distance_km) / 30) * 60) + 5);
@@ -80,7 +92,7 @@ function OfferCard({ o, onDone }: { o: JobOfferRow; onDone: (acceptedCode: strin
     setBusy(accept ? 'accept' : 'decline');
     setError(null);
     try {
-      await respondToOffer(o.offer_id, accept);
+      await respondToOffer(o.offer_id, accept, accept && attendee !== 'me' ? attendee : null);
       onDone(accept ? o.job_code : null);
     } catch (e) {
       setError(friendlyError(e, 'That didn’t work. The offer may have expired.'));
@@ -113,6 +125,14 @@ function OfferCard({ o, onDone }: { o: JobOfferRow; onDone: (acceptedCode: strin
         <AppText variant="bodyBold">This request has timed out and gone to the next person.</AppText>
       ) : (
         <>
+          {verifiedWorkers.length ? (
+            <ChoiceChips
+              label="Who is attending?"
+              options={[{ value: 'me', label: 'Me' }, ...verifiedWorkers.map((w) => ({ value: w.profileId!, label: `${w.name}${w.doesGas && !w.gasOk ? ' (no gas)' : ''}` }))]}
+              value={attendee}
+              onChange={setAttendee}
+            />
+          ) : null}
           <Button label="Accept job" icon="checkmark" onPress={() => void answer(true)} loading={busy === 'accept'} disabled={busy !== null} />
           <Button label="Decline" kind="secondary" onPress={() => void answer(false)} loading={busy === 'decline'} disabled={busy !== null} />
         </>
@@ -124,6 +144,7 @@ function OfferCard({ o, onDone }: { o: JobOfferRow; onDone: (acceptedCode: strin
 /** Jobs tab for tradespeople (availability, live requests, my jobs) and workers (my jobs only). */
 export function JobsScreen({ showOffers }: { showOffers: boolean }) {
   const offers = useQuery(showOffers ? loadJobOffers : async () => []);
+  const team = useQuery(showOffers ? loadMyTeam : async () => []);
   const jobs = useQuery(loadMyJobs);
   // Check for new requests every 5 seconds while this tab is open.
   useInterval(offers.reload, 5000, showOffers);
@@ -154,7 +175,7 @@ export function JobsScreen({ showOffers }: { showOffers: boolean }) {
             New requests
           </AppText>
           {offers.data && offers.data.length > 0 ? (
-            offers.data.map((o) => <OfferCard key={o.offer_id} o={o} onDone={(c) => void onOfferDone(c)} />)
+            offers.data.map((o) => <OfferCard key={o.offer_id} o={o} team={team.data ?? []} onDone={(c) => void onOfferDone(c)} />)
           ) : offers.error ? (
             <ErrorState message={offers.error} onRetry={offers.reload} />
           ) : (
@@ -186,56 +207,6 @@ export function JobsScreen({ showOffers }: { showOffers: boolean }) {
           ))
         }
       </ListStates>
-    </Screen>
-  );
-}
-
-const CRED_LABEL: Record<string, string> = {
-  gas_safe: 'Gas Safe (legally required for gas)',
-  f_gas: 'F-gas (legally required for heat pumps and air con)',
-  niceic: 'NICEIC (Beyond DIY standard)',
-  napit: 'NAPIT (Beyond DIY standard)',
-  oftec: 'OFTEC (Beyond DIY standard)',
-  watersafe: 'WaterSafe (optional badge)',
-  nfrc: 'NFRC (optional badge)',
-  public_liability_insurance: 'Public liability insurance',
-};
-
-/** Verification tab. Green is used ONLY for verified items. */
-export function VerifyScreen() {
-  const { profile } = useAuth();
-  const q = useQuery(() => loadVerification(profile?.id ?? ''));
-  const status = q.data?.status;
-  return (
-    <Screen title="Get verified" subtitle="Nobody attends jobs until everything is verified and in date" refreshing={q.loading} onRefresh={q.reload}>
-      {q.loading && !q.data ? <LoadingState /> : null}
-      {q.error ? <ErrorState message={q.error} onRetry={q.reload} /> : null}
-      {q.data ? (
-        <>
-          <Card tone={status === 'verified' ? 'verified' : 'attention'} animate={false}>
-            <AppText variant="bodyBold">{status === 'verified' ? '✓ Your account is verified' : 'Verification in progress'}</AppText>
-            <AppText variant="small">
-              {status === 'verified'
-                ? 'You can receive and attend jobs.'
-                : 'Upload your ID, right to work, insurance and trade registration (screens arrive in Part 9). We review them, you cannot verify yourself.'}
-            </AppText>
-          </Card>
-          {q.data.businessName ? <AppText variant="h2">{q.data.businessName}</AppText> : null}
-          {q.data.credentials.length === 0 ? (
-            <EmptyState icon="document-text-outline" title="No documents yet" message="Your credentials will appear here once uploaded." />
-          ) : (
-            q.data.credentials.map((c) => (
-              <Card key={c.kind} animate={false}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <AppText style={{ flex: 1 }}>{CRED_LABEL[c.kind] ?? c.kind}</AppText>
-                  <Chip label={c.status === 'verified' ? 'Verified' : 'In review'} tone={c.status === 'verified' ? 'verified' : 'attention'} />
-                </View>
-                {c.expires_on ? <AppText variant="small">Expires {formatDate(c.expires_on)}</AppText> : null}
-              </Card>
-            ))
-          )}
-        </>
-      ) : null}
     </Screen>
   );
 }

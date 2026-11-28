@@ -4,11 +4,15 @@ import { Alert, StyleSheet, View } from 'react-native';
 
 import { ChoiceChips, SectionTitle } from '@/components/form';
 import { ErrorState, LoadingState, Screen } from '@/components/screen';
-import { AppText, Banner, Button, Card, Chip, TextField } from '@/components/ui';
+import { AppText, Banner, Button, Card, Checkbox, Chip, TextField } from '@/components/ui';
 import { cancelIssue, decideIssue, loadIssueDetail, uploadIssuePhotos, whenText, type IssueDetail } from '@/features/issues/api';
 import { EmergencyCard } from '@/features/issues/emergency-card';
 import { DispatchCard } from '@/features/jobs/dispatch-card';
 import { QuotesSection } from '@/features/money/quotes-section';
+import { JobDone } from '@/features/evidence/job-done';
+import { agreeVideoFix, loadVideoFixFee } from '@/features/video/api';
+import { formatPence } from '@/lib/money';
+import { CustomerVideo } from '@/features/video/customer-video';
 import { pickPhotos } from '@/features/issues/pick-photos';
 import { PhotoStrip } from '@/features/issues/photo-strip';
 import { CATEGORY_LABELS, MAIN_CATEGORIES, MAX_PHOTOS, MORE_CATEGORIES, timeline, type CategoryCode, type StepState } from '@/features/issues/triage';
@@ -47,6 +51,8 @@ export default function IssuePage() {
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState('');
   const [category, setCategory] = useState<CategoryCode | null>(null);
+  const [agreeFee, setAgreeFee] = useState(false);
+  const videoFee = useQuery(loadVideoFixFee);
 
   const landlordSide = LANDLORD_SIDE.includes(profile?.account_type ?? '');
 
@@ -76,7 +82,9 @@ export default function IssuePage() {
     reportedAt: whenText(i.createdAt),
     declineReason: i.declineReason,
     byLandlordSide: landlordSide,
+    triageOutcome: i.job?.triageOutcome ?? null,
   });
+  const isOwner = profile?.account_type === 'owner' || profile?.account_type === 'homeowner';
 
   async function act(name: string, fn: () => Promise<void>) {
     setBusy(name);
@@ -93,7 +101,10 @@ export default function IssuePage() {
 
   function approve() {
     if (needsCategory && !category) return setError('Choose the type of work so the right tradesperson is sent.');
-    void act('approve', () => decideIssue(i.id, true, needsCategory ? category : null, null));
+    void act('approve', async () => {
+      await decideIssue(i.id, true, needsCategory ? category : null, null);
+      if (isOwner && agreeFee) await agreeVideoFix(i.id);
+    });
   }
 
   function decline() {
@@ -179,12 +190,21 @@ export default function IssuePage() {
             </Card>
           ) : (
             <>
+              {isOwner ? (
+                <Checkbox
+                  checked={agreeFee}
+                  onChange={setAgreeFee}
+                  label={`If it can be fixed on the video call, I agree to pay ${formatPence(videoFee.data ?? 2500)} plus commission, only once the fix is confirmed.`}
+                />
+              ) : null}
               <Button label="Approve and find a tradesperson" icon="checkmark" onPress={approve} loading={busy === 'approve'} />
               <Button label="Decline" kind="secondary" onPress={() => setDeclining(true)} />
             </>
           )}
         </>
       ) : null}
+
+      <CustomerVideo issue={i} landlordSide={landlordSide} isOwner={isOwner} onChanged={q.reload} />
 
       {i.job ? (
         <>
@@ -195,6 +215,8 @@ export default function IssuePage() {
           ) : null}
         </>
       ) : null}
+
+      {i.job?.status === 'closed' ? <JobDone jobId={i.job.id} landlordSide={landlordSide} fixedOnCall={i.job.triageOutcome === 'fixed_on_call'} /> : null}
 
       {i.job && landlordSide ? (
         <QuotesSection

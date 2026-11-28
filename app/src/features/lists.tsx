@@ -42,6 +42,8 @@ function issueChip(i: IssueRow) {
   if (i.status === "declined") return <Chip label="Declined" tone="grey" />;
   if (i.status === "cancelled") return <Chip label="Cancelled" tone="grey" />;
   if (i.jobStatus === "closed") return <Chip label="Done" tone="verified" />;
+  if (i.jobStatus === "settled_by_dispute_rule") return <Chip label="Not fixed" tone="attention" />;
+  if (i.jobStatus === "video_fix_pending") return <Chip label="Please confirm" tone="attention" />;
   return <Chip label="In progress" tone="teal" />;
 }
 

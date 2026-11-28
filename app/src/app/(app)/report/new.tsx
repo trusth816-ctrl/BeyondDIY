@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { ChoiceChips, FieldLabel, StepProgress, SwitchRow } from '@/components/form';
 import { EmptyState, ErrorState, LoadingState, Screen } from '@/components/screen';
-import { AppText, Banner, Button, Card, Chip, LinkText, TextField } from '@/components/ui';
+import { AppText, Banner, Button, Card, Checkbox, Chip, LinkText, TextField } from '@/components/ui';
 import { detectEmergency } from '@/features/assistant/safety';
 import { loadTenantHome } from '@/features/data';
 import { loadManagedPlaces, submitReport, uploadIssuePhotos, type ReportPlace } from '@/features/issues/api';
@@ -24,6 +24,8 @@ import {
 import type { PickedFile } from '@/features/property/api';
 import { useQuery } from '@/hooks/use-query';
 import { useAuth } from '@/lib/auth';
+import { agreeVideoFix, loadVideoFixFee } from '@/features/video/api';
+import { formatPence } from '@/lib/money';
 import { friendlyError } from '@/lib/errors';
 
 const WHOLE = '__whole__';
@@ -59,6 +61,9 @@ export default function ReportNew() {
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [agreeFee, setAgreeFee] = useState(false);
+  const videoFee = useQuery(loadVideoFixFee);
+  const isOwner = profile?.account_type === 'owner' || profile?.account_type === 'homeowner';
 
   const places = q.data ?? [];
   const place = places.find((p) => p.propertyId === propertyId) ?? (places.length === 1 ? places[0] : undefined);
@@ -139,6 +144,7 @@ export default function ReportNew() {
         router.replace({ pathname: '/report/emergency', params: { issueId: result.issueId, kind: result.emergencyKind ?? '' } });
         return;
       }
+      if (isOwner && agreeFee) await agreeVideoFix(result.issueId).catch(() => undefined);
       const failed = photos.length ? await uploadIssuePhotos(result.issueId, photos) : 0;
       router.replace({ pathname: '/issue/[id]', params: { id: result.issueId, sent: '1', photosFailed: String(failed) } });
     } catch (e) {
@@ -262,6 +268,18 @@ export default function ReportNew() {
         </Card>
       ) : null}
       {check.safetyLine ? <Banner tone="attention" text={check.safetyLine} /> : null}
+
+      {isOwner && !isEmergency ? (
+        <Card tone="outline" animate={false}>
+          <AppText variant="bodyBold">Video call first</AppText>
+          <AppText variant="small">The tradesperson checks the problem with you on a video call before any visit or price.</AppText>
+          <Checkbox
+            checked={agreeFee}
+            onChange={setAgreeFee}
+            label={`If it can be fixed on the call, I agree to pay ${formatPence(videoFee.data ?? 2500)} plus commission, only once the fix is confirmed.`}
+          />
+        </Card>
+      ) : null}
 
       <AppText variant="small" style={{ marginTop: 6 }}>
         These checks are automatic rules, not a person. If something isn’t right, edit your report.

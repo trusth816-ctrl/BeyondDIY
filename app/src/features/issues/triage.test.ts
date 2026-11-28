@@ -82,7 +82,25 @@ describe('Timeline', () => {
     assert.equal(s.find((x) => x.state === 'now')?.title, 'Finding a tradesperson');
   });
   it('closed job: everything done', () => {
-    const s = timeline({ ...base, status: 'approved', jobStatus: 'closed' });
+    const s = timeline({ ...base, status: 'approved', jobStatus: 'closed', triageOutcome: 'visit_needed' });
     assert.ok(s.every((x) => x.state === 'done'));
+  });
+  it('accepted job: the video call comes first', () => {
+    const s = timeline({ ...base, status: 'approved', jobStatus: 'accepted' });
+    assert.equal(s.find((x) => x.state === 'now')?.title, 'Video call with the tradesperson');
+  });
+  it('after "visit needed", the quote is next', () => {
+    const s = timeline({ ...base, status: 'approved', jobStatus: 'accepted', triageOutcome: 'visit_needed' });
+    assert.equal(s.find((x) => x.state === 'now')?.title, 'Quote from the tradesperson');
+  });
+  it('fixed on the call waits for confirmation', () => {
+    const s = timeline({ ...base, status: 'approved', jobStatus: 'video_fix_pending', triageOutcome: 'fixed_on_call' });
+    assert.equal(s.at(-1)?.title, 'Fixed on the video call? Please confirm');
+  });
+  it('"couldn\u2019t agree" is NOT shown as fixed, and the tenant is told', () => {
+    const s = timeline({ ...base, status: 'approved', jobStatus: 'settled_by_dispute_rule', triageOutcome: 'visit_needed' });
+    assert.equal(s.at(-1)?.state, 'stopped');
+    assert.match(s.at(-1)?.detail ?? '', /ask your landlord again/);
+    assert.ok(!s.some((x) => x.title === 'Visit and repair' && x.state === 'done'));
   });
 });

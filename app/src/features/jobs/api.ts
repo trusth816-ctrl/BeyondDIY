@@ -200,8 +200,8 @@ export async function saveAvailability(businessId: string, values: { isAvailable
   if (error) throw error;
 }
 
-export async function respondToOffer(offerId: string, accept: boolean): Promise<void> {
-  const { error } = await supabase.rpc('respond_to_offer', { p_offer_id: offerId, p_accept: accept, p_worker_id: null });
+export async function respondToOffer(offerId: string, accept: boolean, workerId: string | null = null): Promise<void> {
+  const { error } = await supabase.rpc('respond_to_offer', { p_offer_id: offerId, p_accept: accept, p_worker_id: workerId });
   if (error) throw error;
 }
 
@@ -214,7 +214,16 @@ export async function findMyJobByCode(code: string): Promise<string | null> {
 
 export type TradeJob = {
   id: string;
+  issueId: string;
   code: string;
+  requiredTrade: string | null;
+  /** Gas, electrical or certificate jobs need the full evidence set. */
+  strictEvidence: boolean;
+  hasTenant: boolean;
+  triageOutcome: string | null;
+  videoStarted: boolean;
+  videoFixAgreed: boolean;
+  videoFixFee: number | null;
   status: string;
   etaMinutes: number | null;
   onWayAt: string | null;
@@ -242,7 +251,7 @@ export async function loadTradeJob(id: string): Promise<TradeJob | null> {
   const { data, error } = await supabase
     .from('jobs')
     .select(
-      'id, job_code, status, eta_minutes, on_way_at, arrived_at, issue_id, issues(description, is_emergency, emergency_kind, is_urgent, issue_categories(label), issue_photos(id, file_path, created_at))',
+      'id, job_code, status, eta_minutes, on_way_at, arrived_at, issue_id, required_trade, triage_outcome, video_room_name, issues(description, is_emergency, emergency_kind, is_urgent, tenancy_id, video_fix_agreed_at, video_fix_fee_pence, issue_categories(label, needs_certificate), issue_photos(id, file_path, created_at))',
     )
     .eq('id', id)
     .maybeSingle();
@@ -255,7 +264,10 @@ export async function loadTradeJob(id: string): Promise<TradeJob | null> {
     is_emergency: boolean;
     emergency_kind: string | null;
     is_urgent: boolean;
-    issue_categories: { label: string } | { label: string }[] | null;
+    tenancy_id: string | null;
+    video_fix_agreed_at: string | null;
+    video_fix_fee_pence: number | null;
+    issue_categories: { label: string; needs_certificate: boolean } | { label: string; needs_certificate: boolean }[] | null;
     issue_photos: Photo[] | null;
   };
   const issue = one(data.issues as unknown as Issue | Issue[] | null);
@@ -279,9 +291,18 @@ export async function loadTradeJob(id: string): Promise<TradeJob | null> {
   const a = addr.error ? null : one(addr.data as Addr[]);
   const urls = signed.error || !signed.data ? [] : signed.data.map((s) => s.signedUrl ?? null);
 
+  const requiredTrade = (data.required_trade as string | null) ?? null;
   return {
     id: data.id as string,
+    issueId: data.issue_id as string,
     code: data.job_code as string,
+    requiredTrade,
+    strictEvidence: !!one(issue?.issue_categories)?.needs_certificate || requiredTrade === 'gas' || requiredTrade === 'electrical',
+    hasTenant: !!issue?.tenancy_id,
+    triageOutcome: (data.triage_outcome as string | null) ?? null,
+    videoStarted: !!data.video_room_name,
+    videoFixAgreed: !!issue?.video_fix_agreed_at,
+    videoFixFee: issue?.video_fix_fee_pence ?? null,
     status: data.status as string,
     etaMinutes: data.eta_minutes as number | null,
     onWayAt: data.on_way_at as string | null,

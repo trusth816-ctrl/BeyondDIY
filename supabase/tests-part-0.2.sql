@@ -52,6 +52,7 @@ declare
   v_uuid_dummy uuid;
 begin
   begin  -- everything in here is undone at the end
+  perform pg_temp.admin(); update public.app_settings set int_value = 0 where key = 'video_triage_required';  -- Part 8.1: these tests cover quotes directly; video triage has its own tests
 
   ---------------------------------------------------------------- M. Money maths
   perform pg_temp.admin();

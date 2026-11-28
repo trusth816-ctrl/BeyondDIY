@@ -33,6 +33,7 @@ declare
   n int; t text; x record; q record; v_issue uuid; v_job uuid; v_job2 uuid; v_offer uuid; v_code text; v_quote uuid; v_parts uuid;
 begin
   begin
+  perform pg_temp.admin(); update public.app_settings set int_value = 0 where key = 'video_triage_required';  -- Part 8.1: these tests cover quotes directly; video triage has its own tests
 
   -- Set up: Sean reports, Aoife approves, Declan accepts.
   perform pg_temp.admin(); perform pg_temp.login(sean);

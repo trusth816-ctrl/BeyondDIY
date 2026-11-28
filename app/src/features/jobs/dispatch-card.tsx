@@ -1,8 +1,9 @@
+import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ChoiceChips } from '@/components/form';
-import { AppText, Banner, Button, Card, Chip } from '@/components/ui';
+import { AppText, Banner, Button, Card, Chip, LinkText } from '@/components/ui';
 import { useInterval, useSecondsLeft } from '@/hooks/use-interval';
 import { useQuery } from '@/hooks/use-query';
 import { friendlyError } from '@/lib/errors';
@@ -165,6 +166,7 @@ function statusLine(t: Tradesperson) {
 }
 
 function Coming({ jobId }: { jobId: string }) {
+  const openReviews = () => router.push({ pathname: '/reviews/job/[jobId]', params: { jobId } });
   const q = useQuery(() => loadTradesperson(jobId));
   const t = q.data;
   useInterval(q.reload, 15000, !t?.arrivedAt);
@@ -193,6 +195,7 @@ function Coming({ jobId }: { jobId: string }) {
           <Chip key={b} label={BADGE_LABELS[b] ?? b} tone="verified" />
         ))}
       </View>
+      {t.reviewCount > 0 ? <LinkText label={`See reviews (${t.reviewCount})`} onPress={openReviews} /> : null}
     </Card>
   );
 }

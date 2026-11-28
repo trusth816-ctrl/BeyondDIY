@@ -148,6 +148,7 @@ export function timeline(input: {
   reportedAt: string;
   declineReason: string | null;
   byLandlordSide: boolean;
+  triageOutcome?: string | null;
 }): TimelineStep[] {
   const steps: TimelineStep[] = [{ title: 'Reported', detail: input.reportedAt, state: 'done' }];
 
@@ -168,6 +169,7 @@ export function timeline(input: {
   }
 
   const j = input.jobStatus;
+  const triage = input.triageOutcome ?? null;
   const finding = j === 'dispatching' || j === 'needs_category' || j === 'no_tradesperson';
   const findingDetail =
     j === 'needs_category'
@@ -175,24 +177,53 @@ export function timeline(input: {
       : j === 'no_tradesperson'
         ? 'No verified tradesperson is free yet. We’ll keep trying.'
         : 'Alerting the nearest verified tradesperson.';
-  const after = ['accepted', 'service_fee_quoted', 'service_fee_held', 'parts_quoted', 'parts_accepted', 'closed', 'settled_by_dispute_rule'];
+  const working = ['accepted', 'service_fee_quoted', 'service_fee_held', 'parts_quoted', 'parts_accepted', 'video_fix_pending', 'closed', 'settled_by_dispute_rule'];
   const quoteDone = ['service_fee_held', 'parts_quoted', 'parts_accepted', 'closed', 'settled_by_dispute_rule'];
-  const done = j === 'closed' || j === 'settled_by_dispute_rule';
 
   steps.push({
     title: finding || !j ? 'Finding a tradesperson' : 'Tradesperson accepted',
     detail: finding ? findingDetail : undefined,
-    state: !j ? 'next' : finding ? 'now' : after.includes(j) ? 'done' : 'next',
+    state: !j ? 'next' : finding ? 'now' : working.includes(j) ? 'done' : 'next',
   });
+
+  // Video call before any quote.
+  steps.push({
+    title: 'Video call with the tradesperson',
+    detail: triage ? undefined : 'They check the problem with you on a video call before any visit or price.',
+    state: triage ? 'done' : j === 'accepted' ? 'now' : 'next',
+  });
+
+  // Fixed on the call.
+  if (triage === 'fixed_on_call' && (j === 'video_fix_pending' || j === 'closed')) {
+    steps.push({
+      title: j === 'closed' ? 'Fixed on the video call' : 'Fixed on the video call? Please confirm',
+      state: j === 'closed' ? 'done' : 'now',
+    });
+    return steps;
+  }
+
+  // Couldn't agree: the job ended before the work, so the problem isn't fixed.
+  if (j === 'settled_by_dispute_rule') {
+    steps.push({ title: 'Quote from the tradesperson', state: 'done' });
+    steps.push({
+      title: 'Ended before the work: not fixed yet',
+      detail: input.byLandlordSide
+        ? 'You and the tradesperson couldn’t agree after the visit. You can find another tradesperson.'
+        : 'Your landlord and the tradesperson couldn’t agree after the visit, so the problem isn’t fixed yet. You can ask your landlord again.',
+      state: 'stopped',
+    });
+    return steps;
+  }
+
   steps.push({
     title: 'Quote from the tradesperson',
     detail: input.byLandlordSide ? 'You accept or decline every price.' : 'Your landlord accepts or declines it.',
-    state: j && quoteDone.includes(j) ? 'done' : j === 'accepted' || j === 'service_fee_quoted' ? 'now' : 'next',
+    state: j && quoteDone.includes(j) ? 'done' : (j === 'accepted' && triage) || j === 'service_fee_quoted' ? 'now' : 'next',
   });
   steps.push({
     title: 'Visit and repair',
     detail: input.status === 'awaiting_approval' && !input.isEmergency ? 'Emergencies skip approval and go out straight away.' : undefined,
-    state: done ? 'done' : j === 'service_fee_held' || j === 'parts_quoted' || j === 'parts_accepted' ? 'now' : 'next',
+    state: j === 'closed' ? 'done' : j === 'service_fee_held' || j === 'parts_quoted' || j === 'parts_accepted' ? 'now' : 'next',
   });
   if (j === 'cancelled') steps.push({ title: 'Job cancelled', state: 'stopped' });
   return steps;

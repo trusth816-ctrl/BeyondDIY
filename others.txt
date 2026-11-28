@@ -1,0 +1,9 @@
+Websocket URL = wss://beyond-diy-hngusbmg.livekit.cloud
+
+API key = APIm7ugVSDyvhnc
+
+API secret = 8pylr3fr1QpZYn49w6HsCEEw7pKDvjxUyez4kraacdV
+
+Environment variables = LIVEKIT_URL=wss://beyond-diy-hngusbmg.livekit.cloud
+LIVEKIT_API_KEY=APIm7ugVSDyvhnc
+LIVEKIT_API_SECRET=8pylr3fr1QpZYn49w6HsCEEw7pKDvjxUyez4kraacdV

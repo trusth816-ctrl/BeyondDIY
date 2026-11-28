@@ -119,7 +119,11 @@ export type IssueDetail = {
   reporterName: string | null;
   address: string | null;
   roomName: string | null;
-  job: { id: string; code: string; status: string } | null;
+  job: { id: string; code: string; status: string; triageOutcome: string | null } | null;
+  followUpOf: string | null;
+  followUpId: string | null;
+  videoFixAgreed: boolean;
+  videoFixFee: number | null;
   photos: { id: string; url: string | null }[];
 };
 
@@ -127,7 +131,7 @@ export async function loadIssueDetail(id: string, myId: string | undefined): Pro
   const { data, error } = await supabase
     .from('issues')
     .select(
-      'id, description, status, category_code, is_emergency, emergency_kind, is_urgent, created_at, decline_reason, reported_by, room_id, issue_categories(label), properties(address_line1, town), jobs(id, job_code, status), issue_photos(id, file_path, created_at)',
+      'id, description, status, category_code, is_emergency, emergency_kind, is_urgent, created_at, decline_reason, reported_by, room_id, follow_up_of, video_fix_agreed_at, video_fix_fee_pence, issue_categories(label), properties(address_line1, town), jobs(id, job_code, status, triage_outcome), issue_photos(id, file_path, created_at)',
     )
     .eq('id', id)
     .maybeSingle();
@@ -143,14 +147,16 @@ export async function loadIssueDetail(id: string, myId: string | undefined): Pro
     if (!signed.error && signed.data) urls = signed.data.map((s) => s.signedUrl ?? null);
   }
 
-  const [nameRes, roomRes] = await Promise.all([
+  const [nameRes, roomRes, followRes] = await Promise.all([
     supabase.rpc('issue_reporter_name', { p_issue_id: id }),
     data.room_id ? supabase.from('rooms').select('name').eq('id', data.room_id as string).maybeSingle() : Promise.resolve({ data: null }),
+    supabase.from('issues').select('id').eq('follow_up_of', id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ]);
 
   const cat = one(data.issue_categories as { label: string } | { label: string }[] | null);
   const prop = one(data.properties as { address_line1: string; town: string } | { address_line1: string; town: string }[] | null);
-  const job = one(data.jobs as { id: string; job_code: string; status: string } | { id: string; job_code: string; status: string }[] | null);
+  type JobRow = { id: string; job_code: string; status: string; triage_outcome: string | null };
+  const job = one(data.jobs as JobRow | JobRow[] | null);
   return {
     id: data.id as string,
     description: data.description as string,
@@ -166,7 +172,11 @@ export async function loadIssueDetail(id: string, myId: string | undefined): Pro
     reporterName: typeof nameRes.data === 'string' ? nameRes.data : null,
     address: prop ? [prop.address_line1, prop.town].filter(Boolean).join(', ') : null,
     roomName: (roomRes.data as { name: string } | null)?.name ?? null,
-    job: job ? { id: job.id, code: job.job_code, status: job.status } : null,
+    job: job ? { id: job.id, code: job.job_code, status: job.status, triageOutcome: job.triage_outcome } : null,
+    followUpOf: (data.follow_up_of as string | null) ?? null,
+    followUpId: (followRes.data as { id: string } | null)?.id ?? null,
+    videoFixAgreed: !!data.video_fix_agreed_at,
+    videoFixFee: (data.video_fix_fee_pence as number | null) ?? null,
     photos: photos.map((p, i) => ({ id: p.id, url: urls[i] ?? null })),
   };
 }

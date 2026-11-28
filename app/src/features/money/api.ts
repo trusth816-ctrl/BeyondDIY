@@ -5,7 +5,9 @@
  */
 import { supabase } from '@/lib/supabase';
 
-export type QuoteKind = 'service_fee' | 'parts';
+export type QuoteKind = 'service_fee' | 'parts' | 'video_fix';
+
+export const KIND_LABELS: Record<QuoteKind, string> = { service_fee: 'Service fee', parts: 'Parts', video_fix: 'Fixed on the video call' };
 export type QuoteStatus = 'submitted' | 'accepted' | 'declined' | 'withdrawn';
 export type AttendWindow = 'today' | 'tomorrow' | 'this_week';
 

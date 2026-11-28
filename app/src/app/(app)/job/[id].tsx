@@ -9,6 +9,8 @@ import { EmergencyCard } from '@/features/issues/emergency-card';
 import { PhotoStrip } from '@/features/issues/photo-strip';
 import { loadTradeJob, updateProgress, type TradeJob } from '@/features/jobs/api';
 import { TradeQuotes } from '@/features/money/trade-quotes';
+import { TradeEvidence } from '@/features/evidence/trade-evidence';
+import { TradeTriage } from '@/features/video/trade-triage';
 import { useQuery } from '@/hooks/use-query';
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
@@ -117,13 +119,19 @@ export default function TradeJobPage() {
         </>
       ) : null}
 
-      {isOwner ? (
-        <TradeQuotes jobId={j.id} jobStatus={j.status} onChanged={q.reload} />
+      <TradeTriage job={j} onChanged={q.reload} />
+
+      {isOwner && j.status !== 'video_fix_pending' && !(j.status === 'closed' && j.triageOutcome === 'fixed_on_call') ? (
+        <TradeQuotes jobId={j.id} jobStatus={j.status} triageDone={j.triageOutcome === 'visit_needed' || j.triageOutcome === 'emergency'} onChanged={q.reload} />
       ) : (
         <AppText variant="small" style={{ marginTop: 12 }}>
           Your business owner sends quotes for this job.
         </AppText>
       )}
+
+      {j.status !== 'settled_by_dispute_rule' && j.status !== 'cancelled' && j.status !== 'video_fix_pending' && j.triageOutcome !== 'fixed_on_call' ? (
+        <TradeEvidence job={j} onChanged={q.reload} />
+      ) : null}
     </Screen>
   );
 }
