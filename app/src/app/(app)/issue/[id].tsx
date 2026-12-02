@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ChoiceChips, SectionTitle } from '@/components/form';
 import { ErrorState, LoadingState, Screen } from '@/components/screen';
@@ -20,6 +20,7 @@ import { useQuery } from '@/hooks/use-query';
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
 import { colors } from '@/theme/tokens';
+import { Alert } from '@/lib/alert';
 
 const OPEN_JOB = (s: string | undefined) => !s || !['closed', 'settled_by_dispute_rule', 'cancelled'].includes(s);
 const LANDLORD_SIDE = ['owner', 'manager', 'team_member', 'homeowner'];

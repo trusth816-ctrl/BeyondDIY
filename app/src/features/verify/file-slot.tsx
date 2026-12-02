@@ -1,6 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
 import { Button } from '@/components/ui';
 import type { PickedFile } from '@/features/property/api';
@@ -9,6 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
 
 import { uploadVerificationFile } from './api';
+import { Alert } from '@/lib/alert';
 
 async function selfie(): Promise<PickedFile | null> {
   const perm = await ImagePicker.requestCameraPermissionsAsync();

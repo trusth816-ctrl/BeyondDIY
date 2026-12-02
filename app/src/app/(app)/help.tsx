@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
-  Alert,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -16,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ErrorState, LoadingState } from '@/components/screen';
 import { AppText, Banner, Chip, Title } from '@/components/ui';
+import { Alert } from '@/lib/alert';
 import { Bubble, TypingIndicator } from '@/features/assistant/chat-ui';
 import { deleteHistory, loadHistory, saveExchange, type ChatMessage } from '@/features/assistant/chat-store';
 import { assistant } from '@/features/assistant/responders';

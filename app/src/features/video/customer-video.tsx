@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
 import { SectionTitle } from '@/components/form';
 import { AppText, Banner, Button, Card, LinkText } from '@/components/ui';
@@ -10,6 +9,7 @@ import { friendlyError } from '@/lib/errors';
 import { formatPence } from '@/lib/money';
 
 import { agreeVideoFix, askAgain, confirmVideoFix, loadVideoFixFee, openVideoCall } from './api';
+import { Alert } from '@/lib/alert';
 
 const EARLY = ['dispatching', 'no_tradesperson', 'needs_category', 'accepted'];
 

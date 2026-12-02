@@ -1,11 +1,14 @@
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { Alert } from 'react-native';
+import { Platform } from 'react-native';
 
 import type { PickedFile } from './api';
+import { Alert } from '@/lib/alert';
 
 /** Asks how to add the file (camera, photos or a PDF) and returns it, or null if cancelled. */
 export function chooseFile(): Promise<PickedFile | null> {
+  // In a web browser, one chooser covers camera, photos and PDFs.
+  if (Platform.OS === 'web') return fromFiles();
   return new Promise((resolve) => {
     Alert.alert('Add a document', 'Take a clear photo of every page, or choose a PDF.', [
       { text: 'Take photo', onPress: () => void fromCamera().then(resolve) },

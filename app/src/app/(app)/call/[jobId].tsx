@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
 import { ErrorState, LoadingState } from '@/components/screen';
-import { AppText, Button } from '@/components/ui';
+import { AppText, Button, Card } from '@/components/ui';
 import { getVideoCallUrl, openVideoCallInBrowser } from '@/features/video/api';
 import { useQuery } from '@/hooks/use-query';
 import { colors } from '@/theme/tokens';
@@ -30,7 +30,7 @@ export default function CallScreen() {
         <AppText variant="bodyBold" style={{ color: colors.white, flex: 1 }} accessibilityRole="header">
           Video call
         </AppText>
-        {q.data ? (
+        {q.data && Platform.OS !== 'web' ? (
           <Button label="Open in browser" kind="secondary" style={styles.barButton} onPress={() => void openVideoCallInBrowser(q.data!)} />
         ) : null}
         <Button label="Leave" kind="danger" icon="call" style={styles.barButton} onPress={leave} />
@@ -43,6 +43,17 @@ export default function CallScreen() {
       ) : q.error || !q.data ? (
         <View style={styles.center}>
           <ErrorState message={q.error ?? 'The video call couldn’t start.'} onRetry={q.reload} />
+        </View>
+      ) : Platform.OS === 'web' ? (
+        // In a web browser the call opens in its own tab (a browser can't show it inside this page with camera access).
+        <View style={styles.center}>
+          <Card animate={false}>
+            <AppText variant="bodyBold">Your call is ready</AppText>
+            <AppText style={{ marginTop: 6 }}>
+              It opens in a new tab. Allow your camera and microphone when asked. When the call ends, come back to this tab.
+            </AppText>
+            <Button label="Join the video call" icon="videocam" onPress={() => void openVideoCallInBrowser(q.data!)} />
+          </Card>
         </View>
       ) : pageError ? (
         <View style={styles.center}>

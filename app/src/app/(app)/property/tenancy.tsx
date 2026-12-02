@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { DateField, NumberField, SectionTitle } from '@/components/form';
 import { ErrorState, LoadingState, Screen } from '@/components/screen';
@@ -12,6 +12,7 @@ import { inviteChip } from '@/features/tenancy/tenants-section';
 import { useQuery } from '@/hooks/use-query';
 import { isoToUk, ukToIso } from '@/lib/dates';
 import { friendlyError } from '@/lib/errors';
+import { Alert } from '@/lib/alert';
 
 function Row({ label, value }: { label: string; value: string }) {
   return (

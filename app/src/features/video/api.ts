@@ -3,9 +3,9 @@
  * after "We couldn't agree". The database decides who may do what.
  */
 import { router } from 'expo-router';
-import { Linking } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
+import { openExternal } from '@/lib/open-external';
 
 export type TriageOutcome = 'visit_needed' | 'fixed_on_call' | 'not_my_trade' | 'emergency';
 
@@ -44,7 +44,7 @@ export function openVideoCall(jobId: string): void {
 
 /** Fallback: the same call in the phone's browser. */
 export async function openVideoCallInBrowser(url: string): Promise<void> {
-  await Linking.openURL(url);
+  await openExternal(url);
 }
 
 export async function recordTriage(jobId: string, outcome: TriageOutcome, note: string | null): Promise<void> {

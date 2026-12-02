@@ -74,21 +74,36 @@ const secureChunkedStorage = {
   },
 };
 
-// The web preview (not used for the demo) has no secure store, so it keeps the session in memory only.
+// In a web browser there is no secure store. The session is kept in this tab only
+// (sessionStorage): it survives a page refresh but is wiped when the tab is closed.
+// If the browser blocks storage (e.g. some private modes), it falls back to memory.
 const memory = new Map<string, string>();
-const memoryStorage = {
-  getItem: async (k: string) => memory.get(k) ?? null,
+function tabStore(): Storage | null {
+  try {
+    const s = globalThis.sessionStorage;
+    const probe = '__bd_probe__';
+    s.setItem(probe, '1');
+    s.removeItem(probe);
+    return s;
+  } catch {
+    return null;
+  }
+}
+const tab = Platform.OS === 'web' ? tabStore() : null;
+const webStorage = {
+  getItem: async (k: string) => (tab ? tab.getItem(prefix(k)) : (memory.get(k) ?? null)),
   setItem: async (k: string, v: string) => {
-    memory.set(k, v);
+    if (tab) tab.setItem(prefix(k), v);
+    else memory.set(k, v);
   },
   removeItem: async (k: string) => {
-    memory.delete(k);
+    if (tab) tab.removeItem(prefix(k));
+    else memory.delete(k);
   },
 };
-
 export const supabase = createClient(url ?? 'https://not-configured.invalid', key ?? 'not-configured', {
   auth: {
-    storage: Platform.OS === 'web' ? memoryStorage : secureChunkedStorage,
+    storage: Platform.OS === 'web' ? webStorage : secureChunkedStorage,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
@@ -105,9 +120,9 @@ if (Platform.OS !== 'web') {
 
 /** Small secure helpers for short values, e.g. an invite code typed before sign-up. */
 export const secureValue = {
-  get: (k: string) => (Platform.OS === 'web' ? memoryStorage.getItem(k) : SecureStore.getItemAsync(prefix(k), options)),
+  get: (k: string) => (Platform.OS === 'web' ? webStorage.getItem(k) : SecureStore.getItemAsync(prefix(k), options)),
   set: (k: string, v: string) =>
-    Platform.OS === 'web' ? memoryStorage.setItem(k, v) : SecureStore.setItemAsync(prefix(k), v, options),
+    Platform.OS === 'web' ? webStorage.setItem(k, v) : SecureStore.setItemAsync(prefix(k), v, options),
   remove: (k: string) =>
-    Platform.OS === 'web' ? memoryStorage.removeItem(k) : SecureStore.deleteItemAsync(prefix(k), options),
+    Platform.OS === 'web' ? webStorage.removeItem(k) : SecureStore.deleteItemAsync(prefix(k), options),
 };

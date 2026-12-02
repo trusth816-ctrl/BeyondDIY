@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
 
 import { AppText, Button, Card, Chip, LinkText } from '@/components/ui';
 import { ROLE_LABEL } from '@/features/roles';
 import { useAuth } from '@/lib/auth';
+import { Alert } from '@/lib/alert';
 
 /** Account details, legal links, account deletion request and sign out. Shared by every role. */
 export function AccountPanel() {

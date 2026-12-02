@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
 import { SectionTitle } from '@/components/form';
 import { AppText, Banner, Button, Card, TextField } from '@/components/ui';
@@ -8,6 +7,7 @@ import { friendlyError } from '@/lib/errors';
 import { formatPence } from '@/lib/money';
 
 import { openVideoCall, recordTriage, type TriageOutcome } from './api';
+import { Alert } from '@/lib/alert';
 
 const OPEN = ['accepted', 'service_fee_quoted', 'service_fee_held', 'parts_quoted', 'parts_accepted', 'video_fix_pending'];
 

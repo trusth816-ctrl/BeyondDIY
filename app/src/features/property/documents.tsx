@@ -5,7 +5,7 @@
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { DateField } from '@/components/form';
 import { AppText, Banner, Button, Card, Checkbox, Chip } from '@/components/ui';
@@ -14,6 +14,8 @@ import { friendlyError } from '@/lib/errors';
 
 import { upsertCertificate, upsertHmoDoc, uploadPropertyFile, viewLink, type CertificateKind, type HmoDocKind, type MyOrg, type PropertyBundle } from './api';
 import { chooseFile } from './pick-file';
+import { Alert } from '@/lib/alert';
+import { openExternal } from '@/lib/open-external';
 
 type DocDef =
   | { key: string; label: string; source: 'cert'; kind: CertificateKind; hmoOnly: false; hint?: string }
@@ -120,7 +122,7 @@ function DocRow({ def, bundle, org, onChanged }: { def: DocDef; bundle: Property
   async function view() {
     if (!st.filePath) return;
     try {
-      await Linking.openURL(await viewLink(st.filePath));
+      await openExternal(await viewLink(st.filePath));
     } catch (e) {
       Alert.alert('Can’t open the file', friendlyError(e));
     }

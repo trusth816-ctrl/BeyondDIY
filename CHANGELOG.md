@@ -1,5 +1,24 @@
 # Changelog
 
+## Part 8.3 – Web version for the live demo (28 November 2026)
+
+**Status:** TypeScript strict and lint pass; the web, iOS and Android bundles build; 69 unit tests pass. The web build was opened in Chrome (phone size) with the security headers switched on: welcome and sign-in screens load with no errors. **Signed-in screens not yet tried in a browser against the real database, and not yet tried on a real iPhone or Android browser.** No database change.
+
+### Added
+- **Web version** of the app, so people in Northern Ireland can use it from a link during the demo (iPhone and Android, no install).
+- `app/public/_headers` (security headers) and `app/public/_redirects` (every address opens the app), read by Netlify.
+- `app/src/lib/alert.ts` (pop-ups that work in browsers), `lib/read-bytes.ts` (uploads from a browser), `lib/open-external.ts` (opens links safely, new tab on web).
+- `npm run build:web`.
+
+### Changed
+- Web sign-in is kept in the browser tab (survives refresh, ends when the tab closes) instead of being lost on refresh.
+- On web, "Add photos" and "Add a document" go straight to the browser's chooser; the video call opens in a new tab with a "Join the video call" button.
+- All confirmation pop-ups now use `lib/alert.ts`.
+
+### Dropped
+- Sharing through Expo Go with EAS Update (it can't load the update reliably).
+
+
 ## Part 8.2 – In-app video with LiveKit, and sharing the app (28 November 2026)
 
 **Status:** TypeScript strict and lint pass; the iOS and Android bundles build; 69 unit tests pass. The Edge Function type-checks and its token signing was checked against a standard HS256 JWT. No database change. **Not yet tried on a real phone or with a real LiveKit account.**

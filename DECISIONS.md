@@ -355,4 +355,17 @@ Defaults you accepted (questions 13–26), plus decisions I made while building.
 | In-app, still Expo Go | The call opens in a full-screen screen inside the app showing LiveKit's open-source meeting page (meet.livekit.io), joined with our own token. A native in-app call needs a development build, which needs an Apple Developer account on iPhone; that comes after the MVP. **(Founder)** |
 | meet.livekit.io | It's LiveKit's public demo page, fine for the MVP and demo. Before launch, host our own copy of the open-source page or move to the native SDK. **(my call)** |
 | Tokens | Signed by our Edge Function, 2 hours, one room per job (`bd-{job id}`), identity = the user's id, display name = "First L.". Calls aren't recorded. |
-| Sharing without an Apple account | Investors use Expo Go: we publish the app with EAS Update under a free Expo organization and invite their Expo accounts. Android can also get an installable APK. **(Founder)** |
+| Sharing without an Apple account | ~~Expo Go + EAS Update~~ dropped: Expo Go can't load updates published with a runtime version, and current EAS CLI forces one. Replaced by the web version (Part 8.3). **(Founder)** |
+
+## Web version for remote demo users (Part 8.3)
+
+| Decision | Detail |
+|---|---|
+| Why | People in Northern Ireland must use the app live while the founder demos from Nigeria. A web link works on iPhone and Android with no install and no Apple account. **(Founder)** |
+| Hosting | Netlify (free), by dragging the built `dist` folder onto Netlify Drop. No command-line deploy needed. **(my call)** |
+| Session on web | Kept in the browser tab only (`sessionStorage`): survives a refresh, wiped when the tab closes. Not `localStorage`, so a forgotten tab on a shared computer doesn't stay signed in for days. Phones still use the secure Keychain/Keystore. **(my call)** |
+| Pop-ups on web | React Native's Alert does nothing in a browser, so `lib/alert.ts` uses the browser's own OK/Cancel boxes there. |
+| Photos and files on web | The browser's chooser (it offers camera or library on phones). Files are read from the browser's own `blob:`/`data:` address only. |
+| Video on web | The call opens in a new browser tab (LiveKit's page), because a page can't show another site's camera call inside itself safely. |
+| Security headers | `public/_headers`: strict Content-Security-Policy (scripts only from our own site; connections only to Supabase), no framing (stops click-jacking), no referrer, HSTS, camera only for our own page, not indexed by search engines. Tested in Chrome with the policy on: no errors. |
+| Not a public launch | The link is unlisted and `noindex`. Access is still controlled by sign-in and the database rules; the link itself gives nothing away. |

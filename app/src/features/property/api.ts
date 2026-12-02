@@ -2,9 +2,9 @@
  * Property data for the wizard, the property page and the edit screens.
  * Every call runs as the signed-in person; the database rules decide what is allowed.
  */
-import { File } from 'expo-file-system';
 
 import { supabase } from '@/lib/supabase';
+import { readBytes } from '@/lib/read-bytes';
 
 // ---------------------------------------------------------------- Types
 export type PropertyType = 'house' | 'flat' | 'bungalow' | 'maisonette' | 'other';
@@ -275,7 +275,7 @@ export async function uploadPropertyFile(orgId: string, propertyId: string | nul
   const ext = mime === 'application/pdf' ? 'pdf' : mime === 'image/png' ? 'png' : mime === 'image/heic' ? 'heic' : 'jpg';
   const safeBase = base.replace(/[^a-z0-9_-]/gi, '_').slice(0, 40);
   const path = `${orgId}/${propertyId ? `${propertyId}/` : ''}${folder}/${safeBase}-${Date.now()}.${ext}`;
-  const bytes = await new File(file.uri).arrayBuffer();
+  const bytes = await readBytes(file.uri);
   if (bytes.byteLength > MAX_FILE_BYTES) throw new Error('That file is over 10 MB. Try a smaller photo or PDF.');
   const { error } = await supabase.storage.from('property-documents').upload(path, bytes, { contentType: mime, upsert: false });
   if (error) throw error;

@@ -1,11 +1,14 @@
 import * as ImagePicker from 'expo-image-picker';
-import { Alert } from 'react-native';
+import { Platform } from 'react-native';
 
 import type { PickedFile } from '@/features/property/api';
+import { Alert } from '@/lib/alert';
 
 /** Asks camera or photos, and returns up to `limit` photos (empty if cancelled). */
 export function pickPhotos(limit: number): Promise<PickedFile[]> {
   if (limit <= 0) return Promise.resolve([]);
+  // In a phone's web browser, the file chooser already offers "Take photo" or "Photo library".
+  if (Platform.OS === 'web') return fromLibrary(limit);
   return new Promise((resolve) => {
     Alert.alert('Add photos', 'A clear photo helps the tradesperson bring the right parts.', [
       { text: 'Take photo', onPress: () => void fromCamera().then(resolve) },

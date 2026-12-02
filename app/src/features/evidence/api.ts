@@ -3,10 +3,10 @@
  * invoice, certificate), closing the job, reviews and repair history.
  * The database enforces every rule; the app shows the same checklist.
  */
-import { File } from 'expo-file-system';
 
 import type { PickedFile } from '@/features/property/api';
 import { supabase } from '@/lib/supabase';
+import { readBytes } from '@/lib/read-bytes';
 
 export type EvidenceKind = 'before_photo' | 'after_photo' | 'part_photo' | 'supplier_invoice' | 'certificate' | 'other';
 
@@ -52,7 +52,7 @@ export async function uploadEvidence(issueId: string, jobId: string, kind: Evide
   const ext = TYPES[file.mimeType.toLowerCase()];
   if (!ext) throw new Error('Only photos (JPEG, PNG, HEIC) and PDFs can be added.');
   if (file.size && file.size > MAX_BYTES) throw new Error('That file is over 10 MB.');
-  const bytes = await new File(file.uri).arrayBuffer();
+  const bytes = await readBytes(file.uri);
   if (bytes.byteLength > MAX_BYTES) throw new Error('That file is over 10 MB.');
   const path = `${issueId}/evidence/${kind.replace('_', '-')}-${Date.now()}-${Math.floor(Math.random() * 1e6)}.${ext}`;
   const contentType = ext === 'pdf' ? 'application/pdf' : ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;

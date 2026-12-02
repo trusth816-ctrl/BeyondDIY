@@ -2,12 +2,12 @@
  * Reports ("issues") and their photos. Everything runs as the signed-in person:
  * the database decides who can report, see, approve, decline or cancel.
  */
-import { File } from 'expo-file-system';
 
 import type { PickedFile } from '@/features/property/api';
 import { supabase } from '@/lib/supabase';
 
 import type { CategoryCode } from './triage';
+import { readBytes } from '@/lib/read-bytes';
 
 function one<T>(v: T | T[] | null | undefined): T | null {
   if (Array.isArray(v)) return v[0] ?? null;
@@ -77,7 +77,7 @@ export async function uploadIssuePhoto(issueId: string, file: PickedFile): Promi
   const ext = PHOTO_TYPES[file.mimeType.toLowerCase()];
   if (!ext) throw new Error('Only photos (JPEG, PNG or HEIC) can be added.');
   if (file.size && file.size > MAX_PHOTO_BYTES) throw new Error('That photo is over 10 MB.');
-  const bytes = await new File(file.uri).arrayBuffer();
+  const bytes = await readBytes(file.uri);
   if (bytes.byteLength > MAX_PHOTO_BYTES) throw new Error('That photo is over 10 MB.');
   const path = `${issueId}/photo-${Date.now()}-${Math.floor(Math.random() * 1e6)}.${ext}`;
   const contentType = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;

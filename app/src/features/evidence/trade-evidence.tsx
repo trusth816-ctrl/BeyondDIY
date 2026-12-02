@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 
 import { SectionTitle } from '@/components/form';
@@ -16,6 +16,7 @@ import { colors } from '@/theme/tokens';
 
 import { closeJob, EVIDENCE_LABELS, evidenceChecklist, GAS_SAFE_ID, loadEvidence, myReviewsForJob, uploadEvidence, type EvidenceKind } from './api';
 import { ReviewForm } from './review-form';
+import { Alert } from '@/lib/alert';
 
 const OPEN = ['accepted', 'service_fee_quoted', 'service_fee_held', 'parts_quoted', 'parts_accepted'];
 const CAN_CLOSE = ['service_fee_held', 'parts_accepted'];

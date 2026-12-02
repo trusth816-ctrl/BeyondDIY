@@ -3,10 +3,10 @@
  * private "verification-evidence" bucket ({profile_id}/...). Every field is
  * checked again by the database, and only Beyond DIY can mark a step verified.
  */
-import { File } from 'expo-file-system';
 
 import type { PickedFile } from '@/features/property/api';
 import { supabase } from '@/lib/supabase';
+import { readBytes } from '@/lib/read-bytes';
 
 export type StepKey = 'id_selfie' | 'right_to_work' | 'insurance' | 'trade_registration' | 'criminal_record' | 'reference' | 'business' | 'agreement';
 export type StepStatus = 'in_review' | 'verified' | 'rejected' | 'expired' | null;
@@ -50,7 +50,7 @@ export async function uploadVerificationFile(myId: string, label: string, file: 
   const ext = TYPES[file.mimeType.toLowerCase()];
   if (!ext) throw new Error('Only photos (JPEG, PNG, HEIC) and PDFs can be added.');
   if (file.size && file.size > MAX_BYTES) throw new Error('That file is over 10 MB.');
-  const bytes = await new File(file.uri).arrayBuffer();
+  const bytes = await readBytes(file.uri);
   if (bytes.byteLength > MAX_BYTES) throw new Error('That file is over 10 MB.');
   const safe = label.replace(/[^a-z0-9_-]/gi, '').slice(0, 30) || 'file';
   const path = `${myId}/${safe}-${Date.now()}-${Math.floor(Math.random() * 1e6)}.${ext}`;

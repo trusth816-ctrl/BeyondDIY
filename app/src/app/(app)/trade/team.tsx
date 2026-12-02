@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { AppText, Banner, Button, Card, Chip } from '@/components/ui';
@@ -9,6 +9,7 @@ import { AccountButton } from '@/features/shared-screens';
 import { endWorker, loadMyTeam, ROLE_LABELS, type TeamMember } from '@/features/verify/api';
 import { useQuery } from '@/hooks/use-query';
 import { friendlyError } from '@/lib/errors';
+import { Alert } from '@/lib/alert';
 
 function chip(m: TeamMember) {
   if (m.status === 'invited') return <Chip label="Invite sent" tone="attention" />;

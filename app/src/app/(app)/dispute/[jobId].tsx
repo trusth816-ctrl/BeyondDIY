@@ -1,6 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
 import { ErrorState, LoadingState, Screen } from '@/components/screen';
 import { AppText, Banner, Button, Card, TextField } from '@/components/ui';
@@ -10,6 +9,7 @@ import { useQuery } from '@/hooks/use-query';
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
 import { formatBps, formatPence } from '@/lib/money';
+import { Alert } from '@/lib/alert';
 
 /** "We couldn't agree": the standard rule, after the visit and before the work. Landlord or tradesperson. */
 export default function DisputeScreen() {
