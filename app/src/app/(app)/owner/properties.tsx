@@ -8,6 +8,7 @@ export default function OwnerProperties() {
     <PropertiesScreen
       title="Properties"
       account
+      showManagers
       emptyMessage="Add your first property to start reporting and fixing problems with verified tradespeople.">
       <Button label="Add property" icon="add" onPress={() => router.push('/property/new')} style={{ marginTop: 0, marginBottom: 12 }} />
     </PropertiesScreen>

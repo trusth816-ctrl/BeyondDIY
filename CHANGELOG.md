@@ -1,5 +1,25 @@
 # Changelog
 
+## Part 10 – Managers and team (2 December 2026)
+
+**Status:** TypeScript strict and lint pass; the web, iOS and Android bundles build; 69 unit tests pass. Database: 28 new tests pass, all earlier tests still pass, and the update was run twice to check it can be re-run. The new screens were opened in Chrome (phone size) against a stand-in for the database: inviting and approving send exactly the right details. **Not yet tried against your real database or on a real phone.**
+
+### Added
+- **Owners – Team tab:** managers with their properties and tenant counts, invites waiting, and a **Manager requests** section.
+- **Add a manager:** email plus tick the properties they look after. They get those properties when they accept.
+- **Manager page:** change their properties, approve or decline a request (with properties), cancel an invite or remove a manager.
+- **Properties list** shows "Manager: Niamh Q." or "No manager: you look after it". **Property page** has a Manager section with a Change button.
+- **Managers – Your landlords:** Active and Pending chips, each landlord's assigned properties, **Ask a landlord to add me**, **Stop managing** and **Withdraw request**.
+- `supabase/schema-part-10.sql`: choose properties when inviting or approving, change a manager's properties, a manager leaving, team lists. `supabase/tests-part-10.sql` (28 tests).
+- `app/src/features/managers/` and routes `managers/add`, `managers/[linkId]`, `landlords/request`, `landlords/[linkId]`.
+
+### Changed
+- Accepting a manager invite now applies the properties the landlord chose.
+
+### Removed
+- The old manager loaders in `features/data.ts` (replaced by `features/managers/api.ts`).
+
+
 ## Part 8.3 – Web version for the live demo (28 November 2026)
 
 **Status:** TypeScript strict and lint pass; the web, iOS and Android bundles build; 69 unit tests pass. The web build was opened in Chrome (phone size) with the security headers switched on: welcome and sign-in screens load with no errors. **Signed-in screens not yet tried in a browser against the real database, and not yet tried on a real iPhone or Android browser.** No database change.

@@ -9,6 +9,7 @@ import { addRoom, loadMyOrg, loadPropertyBundle, type PropertyBundle } from '@/f
 import { DocumentsList } from '@/features/property/documents';
 import { TenantsSection } from '@/features/tenancy/tenants-section';
 import { HistorySection } from '@/features/evidence/history-section';
+import { PropertyManagersSection } from '@/features/managers/property-managers-section';
 import { useQuery } from '@/hooks/use-query';
 import { useAuth } from '@/lib/auth';
 import { expiryState, isoToUk } from '@/lib/dates';
@@ -147,6 +148,7 @@ export default function PropertyPage() {
         </>
       ) : null}
 
+      {!isHomeowner ? <PropertyManagersSection propertyId={p.id} isOwner={profile?.account_type === 'owner'} /> : null}
       {!isHomeowner ? <TenantsSection propertyId={p.id} /> : null}
       <HistorySection propertyId={p.id} />
     </Screen>

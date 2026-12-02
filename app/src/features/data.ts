@@ -95,42 +95,6 @@ export async function loadIssues(): Promise<IssueRow[]> {
   });
 }
 
-export type ManagerLinkRow = { id: string; name: string; status: string; email: string | null; properties: number };
-
-export async function loadManagers(): Promise<ManagerLinkRow[]> {
-  const { data, error } = await supabase
-    .from('manager_links')
-    .select('id, status, invited_email, profiles!manager_links_manager_profile_id_fkey(full_name), manager_property_assignments(property_id)')
-    .in('status', ['invited', 'requested', 'active'])
-    .order('created_at', { ascending: true });
-  if (error) throw error;
-  return (data ?? []).map((l) => {
-    const p = one(l.profiles as { full_name: string } | { full_name: string }[] | null);
-    return {
-      id: l.id as string,
-      name: p?.full_name ?? (l.invited_email as string | null) ?? 'Invited manager',
-      status: l.status as string,
-      email: l.invited_email as string | null,
-      properties: ((l.manager_property_assignments ?? []) as unknown[]).length,
-    };
-  });
-}
-
-export type LandlordRow = { id: string; name: string; properties: number };
-
-/** For managers: the landlords they work for, and how many properties each assigned. */
-export async function loadMyLandlords(): Promise<LandlordRow[]> {
-  const { data: orgs, error } = await supabase.from('organisations').select('id, name').order('name');
-  if (error) throw error;
-  const { data: props, error: pErr } = await supabase.from('properties').select('id, organisation_id');
-  if (pErr) throw pErr;
-  return (orgs ?? []).map((o) => ({
-    id: o.id as string,
-    name: o.name as string,
-    properties: (props ?? []).filter((p) => p.organisation_id === o.id).length,
-  }));
-}
-
 export type JobOfferRow = {
   offer_id: string;
   job_code: string;

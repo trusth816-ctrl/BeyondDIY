@@ -94,7 +94,7 @@ export function IssueCards({
   );
 }
 
-export function PropertyCards({ rows }: { rows: PropertyRow[] }) {
+export function PropertyCards({ rows, managers }: { rows: PropertyRow[]; managers?: Record<string, string[]> }) {
   return (
     <>
       {rows.map((p, idx) => (
@@ -143,6 +143,11 @@ export function PropertyCards({ rows }: { rows: PropertyRow[] }) {
               {p.address_line1}, {p.postcode} · {p.tenants}{" "}
               {p.tenants === 1 ? "tenant" : "tenants"}
             </AppText>
+            {managers ? (
+              <AppText variant="small">
+                {managers[p.id]?.length ? `Manager: ${managers[p.id].join(", ")}` : "No manager: you look after it"}
+              </AppText>
+            ) : null}
           </Card>
         </Pressable>
       ))}

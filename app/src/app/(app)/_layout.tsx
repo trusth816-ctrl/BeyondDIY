@@ -15,9 +15,13 @@ export default function AppLayout() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#ffffff' } }}>
       <Stack.Protected guard={t === 'owner'}>
         <Stack.Screen name="owner" />
+        {/* Adding and managing managers (Part 10). */}
+        <Stack.Screen name="managers" />
       </Stack.Protected>
       <Stack.Protected guard={t === 'manager'}>
         <Stack.Screen name="manager" />
+        {/* The landlords a manager works for (Part 10). */}
+        <Stack.Screen name="landlords" />
       </Stack.Protected>
       <Stack.Protected guard={t === 'tenant'}>
         <Stack.Screen name="tenant" />

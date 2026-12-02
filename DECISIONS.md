@@ -369,3 +369,17 @@ Defaults you accepted (questions 13–26), plus decisions I made while building.
 | Video on web | The call opens in a new browser tab (LiveKit's page), because a page can't show another site's camera call inside itself safely. |
 | Security headers | `public/_headers`: strict Content-Security-Policy (scripts only from our own site; connections only to Supabase), no framing (stops click-jacking), no referrer, HSTS, camera only for our own page, not indexed by search engines. Tested in Chrome with the policy on: no errors. |
 | Not a public launch | The link is unlisted and `noindex`. Access is still controlled by sign-in and the database rules; the link itself gives nothing away. |
+
+## Managers and team (Part 10)
+
+| Decision | Detail |
+|---|---|
+| Who adds and removes managers | The **lead owner** only (unchanged from Part 0.1). Co-owners can change which properties a manager has. **(my call)** |
+| Properties chosen up front | An invite must include at least one property (checked in the app); the database also accepts an empty list so a landlord can pause a manager without removing them. |
+| Invite properties | Kept on the invite and applied only when the manager accepts with the invited, confirmed email. Before that they see nothing. |
+| Managers can't widen their access | They can't change their own properties, approve their own request or add rows directly (all tested). |
+| Leaving | A manager can stop managing at any time; access ends straight away. Past reports stay with the landlord. |
+| Asking a landlord | Same "If that email belongs to a landlord…" message whether or not the landlord exists, so the form can't be used to check who uses Beyond DIY. |
+| What managers can do | See their assigned properties, report and follow problems. They can't approve prices, pay, change billing or add managers. **(Founder – confirm)** |
+| "Let Beyond DIY manage it" | Still switched off (feature flag `beyond_diy_managed`). Not shown in the app until the service exists. **(Founder)** |
+| Manager contracts and data sharing | A landlord sharing tenants' details with a manager needs a written agreement between them; the privacy notice should name managers as a category of people who see data. **(confirm with a solicitor)** |

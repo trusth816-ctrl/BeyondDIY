@@ -9,6 +9,7 @@ import { IssueCards, ListStates, PropertyCards } from '@/features/lists';
 import { AccountPanel } from '@/features/account-panel';
 import { useQuery } from '@/hooks/use-query';
 import { colors, MIN_TOUCH } from '@/theme/tokens';
+import { loadOrgManagers, shortName, type OrgManager } from '@/features/managers/api';
 
 export function AccountButton() {
   return (
@@ -54,18 +55,47 @@ export function IssuesScreen({
   );
 }
 
-export function PropertiesScreen({ title, subtitle, emptyMessage, account, children }: { title: string; subtitle?: string; emptyMessage: string; account?: boolean; children?: React.ReactNode }) {
+/** Active managers' short names per property id. */
+function managersByProperty(rows: OrgManager[]): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const r of rows) {
+    if (r.status !== 'active') continue;
+    for (const id of r.propertyIds) (out[id] ??= []).push(shortName(r.name));
+  }
+  return out;
+}
+
+export function PropertiesScreen({
+  title,
+  subtitle,
+  emptyMessage,
+  account,
+  showManagers,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  emptyMessage: string;
+  account?: boolean;
+  /** Owners: show who manages each property. */
+  showManagers?: boolean;
+  children?: React.ReactNode;
+}) {
   const q = useQuery(loadProperties);
+  const m = useQuery(async () => (showManagers ? managersByProperty(await loadOrgManagers()) : undefined));
   return (
     <Screen
       title={title}
       subtitle={subtitle ?? (q.data ? `${q.data.length} ${q.data.length === 1 ? 'property' : 'properties'}` : undefined)}
       refreshing={q.loading}
-      onRefresh={q.reload}
+      onRefresh={() => {
+        q.reload();
+        m.reload();
+      }}
       headerRight={account ? <AccountButton /> : undefined}>
       {children}
       <ListStates q={q} empty={{ title: 'No properties yet', message: emptyMessage, icon: 'home-outline' }}>
-        {(rows) => <PropertyCards rows={rows} />}
+        {(rows) => <PropertyCards rows={rows} managers={m.data ?? undefined} />}
       </ListStates>
     </Screen>
   );
