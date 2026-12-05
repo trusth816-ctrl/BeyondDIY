@@ -1,5 +1,16 @@
 # Changelog
 
+## Part 12b.3 – Dropdown of names, clear "paused" result, clickable reports (5 December 2026)
+
+### Changed
+- **"Who is it about?" is a dropdown** of names from your recent jobs (business and first name, job code, problem, postcode, date), plus "Not about a particular job".
+- After sending, the screen says plainly **whether the tradesperson was paused**. If the report could have paused them but didn't (visit over 7 days ago, already paused…), it says it went to the urgent queue.
+
+### Added
+- **Your reports are clickable:** each opens a page with who it's about, the job, progress (Received → Being looked at → Resolved), whether the tradesperson is still paused, and what you wrote. Staff notes stay private.
+- Database: `my_concerns()` now includes who it's about and whether it paused someone; new `my_concern_detail()` (own reports only). In `schema-part-12.sql`, safe to run again. 37 Part 12 tests pass, run the way the Supabase SQL Editor runs them.
+
+
 ## Part 12b.2 – Choose who a concern is about (5 December 2026)
 
 ### Added

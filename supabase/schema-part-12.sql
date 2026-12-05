@@ -380,13 +380,34 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- A reporter's own concerns (status only; staff notes are internal).
+-- (Dropped first because Part 12b.3 added columns; re-running is safe.)
+drop function if exists public.my_concerns();
 create or replace function public.my_concerns()
-returns table (id uuid, category text, status text, job_code text, created_at timestamptz, resolved_at timestamptz)
+returns table (id uuid, category text, status text, job_code text, created_at timestamptz, resolved_at timestamptz,
+               paused boolean, about text)
 language sql stable security definer set search_path = '' as $$
-  select c.id, c.category, c.status, j.job_code, c.created_at, c.resolved_at
-  from public.concerns c left join public.jobs j on j.id = c.job_id
+  select c.id, c.category, c.status, j.job_code, c.created_at, c.resolved_at, c.paused,
+         coalesce(b.trading_name, case when c.subject_profile_id is not null then 'Customer: ' || private.short_name(c.subject_profile_id) end)
+  from public.concerns c
+  left join public.jobs j on j.id = c.job_id
+  left join public.trade_businesses b on b.id = c.subject_business_id
   where c.reporter_id = (select auth.uid())
   order by c.created_at desc
+$$;
+
+-- One of my reports, with what I wrote. Never shows staff notes or the outcome note.
+create or replace function public.my_concern_detail(p_id uuid)
+returns table (id uuid, category text, felt_unsafe boolean, status text, details text, photos integer, job_code text,
+               about text, paused boolean, created_at timestamptz, resolved_at timestamptz, still_paused boolean)
+language sql stable security definer set search_path = '' as $$
+  select c.id, c.category, c.felt_unsafe, c.status, c.details, cardinality(c.files), j.job_code,
+         coalesce(b.trading_name, case when c.subject_profile_id is not null then 'Customer: ' || private.short_name(c.subject_profile_id) end),
+         c.paused, c.created_at, c.resolved_at,
+         exists (select 1 from public.account_suspensions s where s.concern_id = c.id and s.lifted_at is null)
+  from public.concerns c
+  left join public.jobs j on j.id = c.job_id
+  left join public.trade_businesses b on b.id = c.subject_business_id
+  where c.id = p_id and c.reporter_id = (select auth.uid())
 $$;
 
 -- What a paused or suspended person sees. Never names who reported them.
@@ -904,7 +925,7 @@ do $grants$
 declare f text;
 begin
   foreach f in array array[
-    'public.submit_concern(text, uuid, text, boolean, text[])', 'public.my_concern_targets()', 'public.my_concerns()', 'public.my_suspension()',
+    'public.submit_concern(text, uuid, text, boolean, text[])', 'public.my_concern_targets()', 'public.my_concerns()', 'public.my_concern_detail(uuid)', 'public.my_suspension()',
     'public.request_suspension_review(text)', 'public.staff_me()', 'public.staff_overview()', 'public.staff_concerns(text)',
     'public.staff_concern_detail(uuid)', 'public.staff_assign_concern(uuid)', 'public.staff_add_concern_note(uuid, text)',
     'public.staff_resolve_concern(uuid, text, text)', 'public.staff_suspend(uuid, uuid, text, timestamptz)',

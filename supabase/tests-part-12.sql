@@ -177,6 +177,15 @@ begin
   res := res || pg_temp.r('T2 A tradesperson can report the customer on their job (never pauses anyone)', b and t like 'Customer: Sean%', coalesce(t, 'none'));
   update public.concerns set status = 'resolved', outcome = 'no_action', outcome_note = 'Test tidy-up', resolved_at = now() where id = v_c;
 
+  -- V. Reporters see their own report, and whether it paused someone
+  perform pg_temp.admin(); perform pg_temp.login(sean);
+  select (m.paused and m.about = 'Moore Plumbing & Heating') into b from public.my_concerns() m where m.id = v_c1;
+  select count(*) into n from public.my_concern_detail(v_c1) d where d.still_paused and d.details like 'The man who came%';
+  res := res || pg_temp.r('V1 The reporter sees their report, who it''s about and that the trade was paused', b and n = 1, coalesce(b::text, 'none') || ' ' || n);
+  perform pg_temp.admin(); perform pg_temp.login(erin);
+  select count(*) into n from public.my_concern_detail(v_c1);
+  res := res || pg_temp.r('V2 Nobody else can open someone''s report', n = 0, n || ' rows');
+
   -- R. Staff decide
   perform pg_temp.admin(); perform pg_temp.login_mfa(helper);
   select count(*) into n from public.staff_concerns('not_resolved');

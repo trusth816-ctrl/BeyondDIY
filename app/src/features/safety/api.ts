@@ -79,7 +79,15 @@ export async function loadConcernTargets(): Promise<ConcernTarget[]> {
   }));
 }
 
-export type MyConcern = { id: string; category: ConcernCategory; status: 'open' | 'investigating' | 'resolved'; jobCode: string | null; createdAt: string };
+export type MyConcern = {
+  id: string;
+  category: ConcernCategory;
+  status: 'open' | 'investigating' | 'resolved';
+  jobCode: string | null;
+  createdAt: string;
+  paused: boolean;
+  about: string | null;
+};
 
 export async function loadMyConcerns(): Promise<MyConcern[]> {
   const { data, error } = await supabase.rpc('my_concerns');
@@ -90,7 +98,38 @@ export async function loadMyConcerns(): Promise<MyConcern[]> {
     status: r.status as MyConcern['status'],
     jobCode: (r.job_code as string | null) ?? null,
     createdAt: r.created_at as string,
+    paused: Boolean(r.paused),
+    about: (r.about as string | null) ?? null,
   }));
+}
+
+export type MyConcernDetail = MyConcern & {
+  feltUnsafe: boolean;
+  details: string;
+  photos: number;
+  resolvedAt: string | null;
+  stillPaused: boolean;
+};
+
+export async function loadMyConcernDetail(id: string): Promise<MyConcernDetail | null> {
+  const { data, error } = await supabase.rpc('my_concern_detail', { p_id: id });
+  if (error) throw error;
+  const r = ((data ?? []) as Record<string, unknown>[])[0];
+  if (!r) return null;
+  return {
+    id: r.id as string,
+    category: r.category as ConcernCategory,
+    status: r.status as MyConcern['status'],
+    jobCode: (r.job_code as string | null) ?? null,
+    createdAt: r.created_at as string,
+    paused: Boolean(r.paused),
+    about: (r.about as string | null) ?? null,
+    feltUnsafe: Boolean(r.felt_unsafe),
+    details: r.details as string,
+    photos: Number(r.photos ?? 0),
+    resolvedAt: (r.resolved_at as string | null) ?? null,
+    stillPaused: Boolean(r.still_paused),
+  };
 }
 
 export type MySuspension = {

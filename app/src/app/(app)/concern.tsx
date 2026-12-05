@@ -9,6 +9,7 @@ import { PhotoStrip } from '@/features/issues/photo-strip';
 import { pickPhotos } from '@/features/issues/pick-photos';
 import type { PickedFile } from '@/features/property/api';
 import { CATEGORY_LABEL, loadConcernTargets, loadMyConcerns, submitConcern, type ConcernCategory } from '@/features/safety/api';
+import { NOT_ABOUT_A_JOB, WhoDropdown } from '@/features/safety/who-dropdown';
 import { useQuery } from '@/hooks/use-query';
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
@@ -25,7 +26,7 @@ export default function Concern() {
   const targets = useQuery(loadConcernTargets);
   // The job it's about: from the report page, or chosen below. 'none' = not about a particular job.
   const [chosen, setChosen] = useState<string | null>(null);
-  const selectedJob = chosen === 'none' ? null : (chosen ?? jobId ?? null);
+  const selectedJob = chosen === NOT_ABOUT_A_JOB ? null : (chosen ?? jobId ?? null);
   const isTradeSide = targets.data?.find((t) => t.jobId === selectedJob)?.side === 'trade';
   const [category, setCategory] = useState<ConcernCategory | null>(null);
   const [feltUnsafe, setFeltUnsafe] = useState(false);
@@ -33,7 +34,7 @@ export default function Concern() {
   const [photos, setPhotos] = useState<PickedFile[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState<{ photosFailed: number } | null>(null);
+  const [sent, setSent] = useState<{ id: string; photosFailed: number; paused: boolean; couldPause: boolean } | null>(null);
 
   async function addPhotos() {
     const picked = await pickPhotos(6 - photos.length);
@@ -42,14 +43,16 @@ export default function Concern() {
 
   async function send() {
     if (!profile) return;
-    if (chosen === null && !jobId && (targets.data ?? []).length > 0) return setError('Choose who it’s about, or “Not about a particular job”.');
+    if (chosen === null && !jobId) return setError('Choose who it’s about, or “Not about a particular job”.');
     if (!category) return setError('Choose what kind of concern it is.');
     if (details.trim().length < 10) return setError('Tell us what happened (at least 10 characters).');
     setBusy(true);
     setError(null);
     try {
       const r = await submitConcern({ myId: profile.id, category, jobId: selectedJob, details, feltUnsafe, photos });
-      setSent({ photosFailed: r.photosFailed });
+      const list = await loadMyConcerns().catch(() => []);
+      const couldPause = !!selectedJob && !isTradeSide && (category === 'not_on_list' || (category === 'safety' && feltUnsafe));
+      setSent({ id: r.id, photosFailed: r.photosFailed, paused: list.find((c) => c.id === r.id)?.paused ?? false, couldPause });
       mine.reload();
     } catch (e) {
       setError(friendlyError(e, 'Your report wasn’t sent. Please try again, or call 999 if someone is in danger.'));
@@ -71,9 +74,23 @@ export default function Concern() {
     return (
       <Screen title="Report sent" back>
         <Banner tone="verified" text="✓ Thank you. Our team will look at your report." />
+        {sent.paused ? (
+          <Card tone="attention" animate={false}>
+            <AppText variant="bodyBold">The tradesperson is paused</AppText>
+            <AppText>They won’t get any new jobs while our team looks into this. We aim to respond within 24 hours.</AppText>
+          </Card>
+        ) : sent.couldPause ? (
+          <Card animate={false}>
+            <AppText variant="bodyBold">Sent to our urgent queue</AppText>
+            <AppText>
+              We couldn’t pause them automatically (for example, the visit was more than 7 days ago, or they’re already paused). Our team will look at it first.
+            </AppText>
+          </Card>
+        ) : null}
         {sent.photosFailed > 0 ? <Banner tone="attention" text={`${sent.photosFailed} photo(s) couldn’t be added, but your report was sent.`} /> : null}
         {call999}
         <AppText>You can see its progress below. We won’t tell the person you reported who sent it.</AppText>
+        <Button label="See your report" kind="secondary" onPress={() => router.replace({ pathname: '/my-report/[id]', params: { id: sent.id } })} />
         <Button label="Done" onPress={() => router.back()} />
       </Screen>
     );
@@ -83,39 +100,10 @@ export default function Concern() {
     <Screen title="Report a concern" subtitle="This goes to our team" back>
       {call999}
       {error ? <Banner text={error} /> : null}
-      <SectionTitle hint="Your jobs from the last 60 days">Who is it about?</SectionTitle>
-      {(targets.data ?? []).map((t) => {
-        const on = selectedJob === t.jobId;
-        return (
-          <Pressable
-            key={t.jobId}
-            onPress={() => setChosen(t.jobId)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={`${t.title}, job ${t.jobCode}`}>
-            <Card tone={on ? 'tint' : 'plain'} animate={false}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <AppText variant="bodyBold" style={{ flex: 1 }}>
-                  {t.title}
-                </AppText>
-                {on ? <Chip label="Chosen" tone="navy" /> : null}
-              </View>
-              <AppText variant="small">
-                {t.jobCode} · {t.subtitle} · {new Date(t.when).toLocaleDateString('en-GB')}
-              </AppText>
-            </Card>
-          </Pressable>
-        );
-      })}
+      <WhoDropdown targets={targets.data ?? []} value={chosen ?? jobId ?? null} onChange={setChosen} />
       {targets.data && targets.data.length === 0 ? (
         <AppText variant="small">You have no jobs from the last 60 days. You can still tell us what happened.</AppText>
       ) : null}
-      <Pressable onPress={() => setChosen('none')} accessibilityRole="radio" accessibilityState={{ selected: chosen === 'none' }}>
-        <Card tone={chosen === 'none' ? 'tint' : 'plain'} animate={false}>
-          <AppText variant="bodyBold">Not about a particular job</AppText>
-          <AppText variant="small">Something else on Beyond DIY: a message, a review, or a person.</AppText>
-        </Card>
-      </Pressable>
 
       <AppText variant="label" style={{ marginTop: 10, marginBottom: 4 }}>
         What kind of concern?
@@ -152,16 +140,27 @@ export default function Concern() {
         <>
           <SectionTitle>Your reports</SectionTitle>
           {(mine.data ?? []).map((c) => (
-            <Card key={c.id} animate={false}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <AppText variant="bodyBold" style={{ flex: 1 }}>
-                  {CATEGORY_LABEL[c.category]}
-                  {c.jobCode ? ` · ${c.jobCode}` : ''}
+            <Pressable
+              key={c.id}
+              onPress={() => router.push({ pathname: '/my-report/[id]', params: { id: c.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={`${CATEGORY_LABEL[c.category]} report. Open`}
+              style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+              <Card animate={false}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <AppText variant="bodyBold" style={{ flex: 1 }}>
+                    {CATEGORY_LABEL[c.category]}
+                    {c.jobCode ? ` · ${c.jobCode}` : ''}
+                  </AppText>
+                  <Chip label={STATUS[c.status] ?? c.status} tone={c.status === 'resolved' ? 'verified' : 'attention'} />
+                </View>
+                <AppText variant="small">
+                  {c.about ? `${c.about} · ` : ''}
+                  {new Date(c.createdAt).toLocaleDateString('en-GB')}
+                  {c.paused ? ' · Tradesperson paused' : ''}
                 </AppText>
-                <Chip label={STATUS[c.status] ?? c.status} tone={c.status === 'resolved' ? 'verified' : 'attention'} />
-              </View>
-              <AppText variant="small">{new Date(c.createdAt).toLocaleDateString('en-GB')}</AppText>
-            </Card>
+              </Card>
+            </Pressable>
           ))}
         </>
       ) : null}
