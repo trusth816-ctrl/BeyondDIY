@@ -40,7 +40,13 @@ export function AccountPanel() {
           <AppText variant="small">HMO tools: {profile.wants_hmo_tools ? 'on' : 'off (optional)'}</AppText>
         ) : null}
       </Card>
-      {profile.account_type !== 'manager' && profile.account_type !== 'team_member' ? (
+      {profile.account_type === 'owner' || profile.account_type === 'homeowner' ? (
+        <LinkText label="Your plan" hint="See your plan or choose another" onPress={() => router.push('/plan')} />
+      ) : null}
+      {profile.account_type === 'manager' ? (
+        <LinkText label="Agency plan" hint="Pay for your landlords’ properties in one plan" onPress={() => router.push('/agency')} />
+      ) : null}
+      {profile.account_type !== 'manager' && profile.account_type !== 'team_member' && profile.account_type !== 'admin' ? (
         <LinkText label="Reviews about me" onPress={() => router.push('/reviews/mine')} />
       ) : null}
       <LinkText label="Privacy notice (draft)" onPress={() => router.push({ pathname: '/legal', params: { doc: 'privacy' } })} />

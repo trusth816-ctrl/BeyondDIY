@@ -390,3 +390,21 @@ Defaults you accepted (questions 13–26), plus decisions I made while building.
 |---|---|
 | Fonts and icons folder | Renamed from `assets/node_modules` to `assets/vendor` after every web build, because Netlify drops any `node_modules` folder on upload. The script stops with an error if any `node_modules` folder is left, so a broken build can't be uploaded by mistake. |
 | Laptop layout | Pages are capped at 640px wide and centred. The app is designed for phones; investors on laptops still get a tidy view. |
+
+## Plans and pricing (Part 11)
+
+| Decision | Detail |
+|---|---|
+| Free Starter | 1–2 properties free. August is free for 2 tenancies and Landlord Studio for 3 units, so a paid Starter would be the expensive option. Income comes mainly from commission on jobs. **(Founder)** |
+| Counting | By properties (not rooms or tenancies). An HMO counts as 1 property. **(Founder)** |
+| Plans | Starter free (2), Growth £9.99 (5), Portfolio £24.99 (15), HMO Pro £49.99 (40 + £1.50 each), Custom, Homeowner free. **(Founder)** |
+| Managers per plan | Starter 1, Growth 1, Portfolio 3, HMO Pro unlimited. Managers invited by a landlord never pay. **(Founder)** |
+| Agency plan | £1.50 per property a month, £29 minimum, paid by the manager; covered landlords use the app free. A property is never paid for twice. **(Founder)** |
+| Upfront discounts | 5% / 10% / 20% for 3 / 6 / 12 months. **(Founder)** |
+| Super admin | Account type `admin`, set only in the Supabase SQL editor (sign up as a Manager first, then change the type). Every admin function checks it in the database. Two-factor login for admin comes with the post-MVP two-factor work. **(my call)** |
+| Changing prices | New prices apply to new sign-ups and plan changes; existing customers keep the price stored on their subscription. Customers get at least 30 days' notice before a change to their own plan. **(confirm with a solicitor: UK subscription and consumer rules)** |
+| Who changes the plan | The lead owner only. Co-owners can see it. Managers can't see a landlord's billing. |
+| Offer codes | Not readable by app users. One use per landlord, limited places, optional end date. |
+| Payment | Placeholder for the demo, like Part 7. Live billing (Stripe or PayPal subscriptions, renewal reminders, failed payments) is a separate step after the demo. |
+| VAT | Prices shown as entered. If Beyond DIY registers for VAT, consumer prices must include VAT. **(confirm with an accountant)** |
+| Change history | Plans, prices, discounts, offers, settings and feature switches are recorded in the append-only audit log with who changed them. |

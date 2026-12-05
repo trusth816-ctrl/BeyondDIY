@@ -124,6 +124,8 @@ export function homeFor(type: AccountType | undefined): string {
       return '/worker/jobs';
     case 'team_member':
       return '/team/properties';
+    case 'admin':
+      return '/admin/plans';
     default:
       return '/no-access';
   }

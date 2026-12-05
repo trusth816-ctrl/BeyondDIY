@@ -2,10 +2,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { SectionTitle } from '@/components/form';
+import { SectionTitle, SwitchRow } from '@/components/form';
 import { ErrorState, LoadingState, Screen } from '@/components/screen';
 import { AppText, Banner, Button, Card, Chip } from '@/components/ui';
 import { leaveLandlord, loadManagerLandlords, loadPropertyOptions } from '@/features/managers/api';
+import { loadLinkAgencyPays, loadMyAgency, setLinkAgencyPays } from '@/features/plans/api';
 import { useQuery } from '@/hooks/use-query';
 import { Alert } from '@/lib/alert';
 import { friendlyError } from '@/lib/errors';
@@ -17,7 +18,10 @@ export default function LandlordDetail() {
     const l = (await loadManagerLandlords()).find((x) => x.linkId === linkId) ?? null;
     // The database only returns the properties assigned to you.
     const props = l && l.status === 'active' ? await loadPropertyOptions(l.organisationId) : [];
-    return { l, props };
+    // Agency plan (Part 11): does this manager's agency pay for this landlord?
+    const agencyLive = l && l.status === 'active' ? (await loadMyAgency()).status !== 'none' : false;
+    const agencyPays = agencyLive && l ? await loadLinkAgencyPays(l.linkId) : false;
+    return { l, props, agencyLive, agencyPays };
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +40,14 @@ export default function LandlordDetail() {
       </Screen>
     );
   }
-  const { l, props } = q.data;
+  const { l, props, agencyLive, agencyPays } = q.data;
+
+  function toggleAgency(on: boolean) {
+    setError(null);
+    setLinkAgencyPays(l.linkId, on)
+      .then(() => q.reload())
+      .catch((e: unknown) => setError(friendlyError(e, 'That didn’t work. Please try again.')));
+  }
 
   function confirmLeave() {
     const pending = l.status === 'requested';
@@ -89,6 +100,17 @@ export default function LandlordDetail() {
             ))
           )}
         </>
+      ) : null}
+
+      {l.status === 'active' && agencyLive ? (
+        <Card animate={false}>
+          <SwitchRow
+            label="My agency pays for this landlord"
+            hint={agencyPays ? 'Their properties are on your Agency plan. They use Beyond DIY free.' : 'They pay for their own plan.'}
+            value={agencyPays}
+            onChange={toggleAgency}
+          />
+        </Card>
       ) : null}
 
       <Button label={l.status === 'requested' ? 'Withdraw request' : 'Stop managing for this landlord'} kind="danger" onPress={confirmLeave} loading={busy} />

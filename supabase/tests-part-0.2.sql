@@ -53,6 +53,9 @@ declare
 begin
   begin  -- everything in here is undone at the end
   perform pg_temp.admin(); update public.app_settings set int_value = 0 where key = 'video_triage_required';  -- Part 8.1: these tests cover quotes directly; video triage has its own tests
+  -- Part 11 moved plans to one default commission; these tests check a 7% plan rate, so give Aoife's plan 7% here.
+  update public.subscriptions s set commission_bps_snapshot = 700
+  where s.status in ('trialing', 'active') and s.organisation_id in (select o.id from public.organisations o where o.created_by = '00000000-0000-4000-a000-000000000001');
 
   ---------------------------------------------------------------- M. Money maths
   perform pg_temp.admin();
@@ -502,7 +505,7 @@ begin
   select count(*) into n from pg_tables where schemaname = 'public' and not rowsecurity;
   res := res || pg_temp.r('Z1 Every table (old and new) has Row Level Security on', n = 0, n || ' without RLS');
   select count(*) into n from information_schema.role_table_grants
-  where grantee = 'anon' and table_schema = 'public' and table_name not in ('plans', 'plan_prices');
+  where grantee = 'anon' and table_schema = 'public' and table_name not in ('plans', 'plan_prices', 'billing_discounts');  -- Part 11: upfront discounts are public too
   res := res || pg_temp.r('Z2 Visitors still have no access beyond the price list', n = 0, n || ' grants');
   select count(*) into n from pg_proc p join pg_namespace s on s.oid = p.pronamespace
   where s.nspname in ('public', 'private') and p.prosecdef

@@ -10,6 +10,8 @@ import { AccountPanel } from '@/features/account-panel';
 import { useQuery } from '@/hooks/use-query';
 import { colors, MIN_TOUCH } from '@/theme/tokens';
 import { loadOrgManagers, shortName, type OrgManager } from '@/features/managers/api';
+import { loadMyPlan } from '@/features/plans/api';
+import { PlanSummary } from '@/features/plans/plan-summary';
 
 export function AccountButton() {
   return (
@@ -83,6 +85,8 @@ export function PropertiesScreen({
 }) {
   const q = useQuery(loadProperties);
   const m = useQuery(async () => (showManagers ? managersByProperty(await loadOrgManagers()) : undefined));
+  // Owners: their plan and how much of it is used (Part 11). Hidden quietly if it can't load.
+  const plan = useQuery(async () => (showManagers ? loadMyPlan() : undefined));
   return (
     <Screen
       title={title}
@@ -91,9 +95,11 @@ export function PropertiesScreen({
       onRefresh={() => {
         q.reload();
         m.reload();
+        plan.reload();
       }}
       headerRight={account ? <AccountButton /> : undefined}>
       {children}
+      {plan.data ? <PlanSummary plan={plan.data} compact /> : null}
       <ListStates q={q} empty={{ title: 'No properties yet', message: emptyMessage, icon: 'home-outline' }}>
         {(rows) => <PropertyCards rows={rows} managers={m.data ?? undefined} />}
       </ListStates>

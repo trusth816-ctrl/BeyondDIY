@@ -41,6 +41,18 @@ export default function AppLayout() {
       <Stack.Protected guard={t === 'team_member'}>
         <Stack.Screen name="team" />
       </Stack.Protected>
+      {/* Beyond DIY super admin: plans, offers and settings (Part 11). The database checks admin on every call. */}
+      <Stack.Protected guard={t === 'admin'}>
+        <Stack.Screen name="admin" />
+        <Stack.Screen name="admin-edit" />
+      </Stack.Protected>
+      {/* Plans (Part 11): owners and homeowners choose a plan; managers can take the Agency plan. */}
+      <Stack.Protected guard={t === 'owner' || t === 'homeowner'}>
+        <Stack.Screen name="plan" />
+      </Stack.Protected>
+      <Stack.Protected guard={t === 'manager'}>
+        <Stack.Screen name="agency" />
+      </Stack.Protected>
 
       {/* Property pages: landlords, managers, homeowners and team members (data access is decided by the database). */}
       <Stack.Protected guard={t === 'owner' || t === 'manager' || t === 'homeowner' || t === 'team_member'}>

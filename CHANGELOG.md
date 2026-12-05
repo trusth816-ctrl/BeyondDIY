@@ -1,5 +1,25 @@
 # Changelog
 
+## Part 11 – Plans, Agency plan and super admin (5 December 2026)
+
+**Status:** TypeScript strict and lint pass; the web, iOS and Android bundles build; 75 unit tests pass (6 new for plan prices). Database: 32 new tests pass, all earlier tests still pass, and the update was run twice to check it can be re-run. The new screens were opened in Chrome (phone size) against a stand-in database for a landlord, a manager and super admin: choosing a plan, starting the Agency plan and saving a price send exactly the right details. **Not yet tried against your real database or on a real phone. Payment is a placeholder: no money is taken.**
+
+### Added
+- **Plans** (all editable by super admin): Starter free (1–2 properties, 1 manager), Growth £9.99 (5, 1 manager), Portfolio £24.99 (15, 3 managers), HMO Pro £49.99 (40, then £1.50 each, unlimited managers), Custom (talk to us), Homeowner free.
+- **Paying upfront:** 5% off 3 months, 10% off 6 months, 20% off 12 months.
+- **Limits:** landlords can't add more properties or managers than their plan allows; the message tells them to choose a bigger plan.
+- **Agency plan** for managers: £1.50 per property a month, £29 minimum. Each landlord the agency covers uses Beyond DIY free. A property is paid for by its landlord or by the agency, never both. Managers choose per landlord.
+- **Launch offers:** codes giving free months on a plan, with limited places. Demo offer **BELFAST100**: Growth free for 6 months, 100 places.
+- **Super admin area** (account type `admin`, set in SQL only): Plans (overview, every plan, edit price/limits/features/commission, add plans), Offers (add, change, switch off), Settings (discounts, every app setting, change history showing who changed what).
+- **Your plan** page for landlords and homeowners (Account → Your plan, and a summary on the Properties tab). **Agency plan** page for managers (Account → Agency plan) and a "My agency pays for this landlord" switch on each landlord's page.
+- `supabase/schema-part-11.sql`, `supabase/tests-part-11.sql`, `app/src/features/plans/`, routes `plan`, `agency`, `admin`, `admin-edit`.
+
+### Changed
+- The old demo plans (Starter £9, Starter Plus, Growth £45…) are replaced. Demo landlords on Starter Plus or old Growth move to Portfolio. Every plan now uses the default commission (8%) unless super admin sets a plan rate.
+- Existing subscribers keep the price they signed up at; new prices apply to new sign-ups and plan changes.
+- Earlier test files switch plan limits off inside their own run (limits have their own tests); two configuration tests now allow the public discounts table.
+
+
 ## Part 10.2 – Web fix: icons still missing (5 December 2026)
 
 **Status:** the web build was opened in Chrome: icons and fonts show. No database change.

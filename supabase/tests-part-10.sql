@@ -45,6 +45,8 @@ begin
   begin
   perform pg_temp.new_user(nm, 'new.manager@example.com', 'Sinead Hughes', 'manager');
   perform pg_temp.admin();
+  -- Part 11: plan limits have their own tests; switch them off here (does nothing before Part 11).
+  update public.app_settings set int_value = 0 where key = 'plan_limits_enforced';
   select id into v_org_a from public.organisations where created_by = aoife;
   select id into v_org_c from public.organisations where created_by = ciaran;
 

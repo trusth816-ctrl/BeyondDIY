@@ -89,7 +89,8 @@ begin
   perform pg_temp.admin();
   perform pg_temp.login_anon();
   select count(*) into n from public.plans;
-  res := res || pg_temp.r('A3 Visitor can read the 6 active plans (pricing page)', n = 6, n || ' rows');
+  -- Part 11: 7 active plans (Starter, Growth, Portfolio, HMO Pro, Custom, Homeowner, Agency); 6 before Part 11.
+  res := res || pg_temp.r('A3 Visitor can read the active plans (pricing page)', n in (6, 7), n || ' rows');
 
   perform pg_temp.admin();
   begin
@@ -499,7 +500,7 @@ begin
   res := res || pg_temp.r('H4 Every public table has Row Level Security on', n = 0, n || ' tables without RLS');
 
   select count(*) into n from information_schema.role_table_grants
-  where grantee = 'anon' and table_schema = 'public' and table_name not in ('plans', 'plan_prices');
+  where grantee = 'anon' and table_schema = 'public' and table_name not in ('plans', 'plan_prices', 'billing_discounts');  -- Part 11: upfront discounts are public too
   res := res || pg_temp.r('H5 Visitors have no access to any table except plans', n = 0, n || ' grants');
 
   select count(*) into n from information_schema.role_table_grants
