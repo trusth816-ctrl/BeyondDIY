@@ -151,8 +151,9 @@ const styles = StyleSheet.create({
   header: { paddingTop: space.md, paddingBottom: 10 },
   back: { flexDirection: 'row', alignItems: 'center', minHeight: MIN_TOUCH, alignSelf: 'flex-start' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  body: { paddingHorizontal: space.xl, paddingBottom: 120 },
-  footer: { paddingHorizontal: space.xl, paddingBottom: space.xl, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.line },
+  // On a laptop browser, keep the page phone-width and centred instead of stretching edge to edge.
+  body: { paddingHorizontal: space.xl, paddingBottom: 120, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  footer: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: space.xl, paddingBottom: space.xl, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.line },
   state: { alignItems: 'center', justifyContent: 'center', paddingVertical: 40, paddingHorizontal: space.lg },
   stateIcon: {
     width: 56,

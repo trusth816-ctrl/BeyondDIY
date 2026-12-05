@@ -383,3 +383,10 @@ Defaults you accepted (questions 13–26), plus decisions I made while building.
 | What managers can do | See their assigned properties, report and follow problems. They can't approve prices, pay, change billing or add managers. **(Founder – confirm)** |
 | "Let Beyond DIY manage it" | Still switched off (feature flag `beyond_diy_managed`). Not shown in the app until the service exists. **(Founder)** |
 | Manager contracts and data sharing | A landlord sharing tenants' details with a manager needs a written agreement between them; the privacy notice should name managers as a category of people who see data. **(confirm with a solicitor)** |
+
+## Web build fix (Part 10.1)
+
+| Decision | Detail |
+|---|---|
+| Fonts and icons folder | Renamed from `assets/node_modules` to `assets/vendor` after every web build, because Netlify drops any `node_modules` folder on upload. The script stops with an error if any `node_modules` folder is left, so a broken build can't be uploaded by mistake. |
+| Laptop layout | Pages are capped at 640px wide and centred. The app is designed for phones; investors on laptops still get a tidy view. |

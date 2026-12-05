@@ -1,5 +1,24 @@
 # Changelog
 
+## Part 10.2 – Web fix: icons still missing (5 December 2026)
+
+**Status:** the web build was opened in Chrome: icons and fonts show. No database change.
+
+### Fixed
+- Fonts loaded after 10.1 but the **icons** were still missing on Netlify: their file sat in a deep package folder that Netlify didn't publish. `scripts/fix-web-assets.mjs` now moves **every** font and icon file into one flat folder, `assets/lib`, and fails the build if anything still points at the old place.
+
+
+## Part 10.1 – Web fix: missing icons and fonts (5 December 2026)
+
+**Status:** TypeScript strict and lint pass; all three bundles build; 69 unit tests pass. The fixed web build was opened in Chrome at phone and laptop size: icons and fonts show. No database change.
+
+### Fixed
+- **Icons showed as empty boxes and text was in the wrong font on Netlify.** The web build keeps fonts and icons in a folder called `node_modules`, and Netlify skips folders with that name when you upload. `npm run build:web` now runs `scripts/fix-web-assets.mjs`, which moves them to `assets/vendor` and updates the addresses.
+
+### Changed
+- On a laptop browser, pages stay phone-width and centred instead of stretching across the screen.
+
+
 ## Part 10 – Managers and team (2 December 2026)
 
 **Status:** TypeScript strict and lint pass; the web, iOS and Android bundles build; 69 unit tests pass. Database: 28 new tests pass, all earlier tests still pass, and the update was run twice to check it can be re-run. The new screens were opened in Chrome (phone size) against a stand-in for the database: inviting and approving send exactly the right details. **Not yet tried against your real database or on a real phone.**
