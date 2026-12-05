@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Beyond DIY - Part 11: plans, subscriptions, Agency plan and super admin
--- Run after schema-part-10.sql. Safe to run more than once.
+-- Run schema-part-11a.sql FIRST (on its own), then this file. Safe to run more than once.
 --
 -- What this adds
 --   1. Plans with property limits, manager limits, features and an optional
@@ -16,10 +16,16 @@
 --   subscription) until they change plan. Payment itself is a placeholder for the demo.
 -- =============================================================================
 
--- A new kind of plan, for agencies. (Must run outside the transaction below.)
-alter type public.plan_audience add value if not exists 'agency';
-
 begin;
+
+-- schema-part-11a.sql must have been run first (it adds the "agency" kind of plan).
+do $check$
+begin
+  if not exists (select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid
+                 where t.typname = 'plan_audience' and e.enumlabel = 'agency') then
+    raise exception 'Run schema-part-11a.sql first, on its own. Then run this file again.';
+  end if;
+end $check$;
 
 -- -----------------------------------------------------------------------------
 -- 1. Plans: more details

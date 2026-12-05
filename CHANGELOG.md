@@ -1,5 +1,11 @@
 # Changelog
 
+## Part 11.1 – Fix: Part 11 database update failed in the Supabase SQL Editor (5 December 2026)
+
+### Fixed
+- `schema-part-11.sql` stopped with "unsafe use of new value agency": the Supabase SQL Editor runs a whole file in one go, and PostgreSQL doesn't allow adding a new kind of plan and using it in the same run. Nothing was saved, so the admin area and plan pages couldn't load. The first line now lives in **`schema-part-11a.sql`**, which is run on its own first. `schema-part-11.sql` stops with a clear message if 11a hasn't been run. Both files were re-tested the way the Supabase SQL Editor runs them (whole file as one query), twice, and the 32 Part 11 tests pass.
+
+
 ## Part 11 – Plans, Agency plan and super admin (5 December 2026)
 
 **Status:** TypeScript strict and lint pass; the web, iOS and Android bundles build; 75 unit tests pass (6 new for plan prices). Database: 32 new tests pass, all earlier tests still pass, and the update was run twice to check it can be re-run. The new screens were opened in Chrome (phone size) against a stand-in database for a landlord, a manager and super admin: choosing a plan, starting the Agency plan and saving a price send exactly the right details. **Not yet tried against your real database or on a real phone. Payment is a placeholder: no money is taken.**
