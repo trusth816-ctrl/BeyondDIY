@@ -1,5 +1,13 @@
 # Changelog
 
+## Part 12b.2 – Choose who a concern is about (5 December 2026)
+
+### Added
+- **"Who is it about?"** on Report a concern: your jobs from the last 60 days (customers see the tradesperson's business and first name; tradespeople see the customer's first name), plus "Not about a particular job". Opening it from a report pre-selects that job.
+- Tradespeople can now report the customer on their own job (behaviour, safety, fraud). These reports go to the queue and never pause anyone.
+- Database: `my_concern_targets()` and the trade-side rule in `submit_concern` (in `schema-part-12.sql`; safe to run again). 35 Part 12 tests pass (2 new), run the way the Supabase SQL Editor runs them.
+
+
 ## Part 12b.1 – Report a concern is easier to find (5 December 2026)
 
 ### Changed

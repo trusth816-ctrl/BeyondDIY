@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
 import { SectionTitle } from '@/components/form';
 import { Screen } from '@/components/screen';
@@ -8,7 +8,7 @@ import { AppText, Banner, Button, Card, Checkbox, Chip, TextField } from '@/comp
 import { PhotoStrip } from '@/features/issues/photo-strip';
 import { pickPhotos } from '@/features/issues/pick-photos';
 import type { PickedFile } from '@/features/property/api';
-import { CATEGORY_LABEL, loadMyConcerns, submitConcern, type ConcernCategory } from '@/features/safety/api';
+import { CATEGORY_LABEL, loadConcernTargets, loadMyConcerns, submitConcern, type ConcernCategory } from '@/features/safety/api';
 import { useQuery } from '@/hooks/use-query';
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
@@ -22,6 +22,11 @@ export default function Concern() {
   const { jobId } = useLocalSearchParams<{ jobId?: string }>();
   const { profile } = useAuth();
   const mine = useQuery(loadMyConcerns);
+  const targets = useQuery(loadConcernTargets);
+  // The job it's about: from the report page, or chosen below. 'none' = not about a particular job.
+  const [chosen, setChosen] = useState<string | null>(null);
+  const selectedJob = chosen === 'none' ? null : (chosen ?? jobId ?? null);
+  const isTradeSide = targets.data?.find((t) => t.jobId === selectedJob)?.side === 'trade';
   const [category, setCategory] = useState<ConcernCategory | null>(null);
   const [feltUnsafe, setFeltUnsafe] = useState(false);
   const [details, setDetails] = useState('');
@@ -37,12 +42,13 @@ export default function Concern() {
 
   async function send() {
     if (!profile) return;
+    if (chosen === null && !jobId && (targets.data ?? []).length > 0) return setError('Choose who it’s about, or “Not about a particular job”.');
     if (!category) return setError('Choose what kind of concern it is.');
     if (details.trim().length < 10) return setError('Tell us what happened (at least 10 characters).');
     setBusy(true);
     setError(null);
     try {
-      const r = await submitConcern({ myId: profile.id, category, jobId: jobId ?? null, details, feltUnsafe, photos });
+      const r = await submitConcern({ myId: profile.id, category, jobId: selectedJob, details, feltUnsafe, photos });
       setSent({ photosFailed: r.photosFailed });
       mine.reload();
     } catch (e) {
@@ -77,11 +83,45 @@ export default function Concern() {
     <Screen title="Report a concern" subtitle="This goes to our team" back>
       {call999}
       {error ? <Banner text={error} /> : null}
-      <AppText variant="label" style={{ marginTop: 6, marginBottom: 4 }}>
+      <SectionTitle hint="Your jobs from the last 60 days">Who is it about?</SectionTitle>
+      {(targets.data ?? []).map((t) => {
+        const on = selectedJob === t.jobId;
+        return (
+          <Pressable
+            key={t.jobId}
+            onPress={() => setChosen(t.jobId)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={`${t.title}, job ${t.jobCode}`}>
+            <Card tone={on ? 'tint' : 'plain'} animate={false}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <AppText variant="bodyBold" style={{ flex: 1 }}>
+                  {t.title}
+                </AppText>
+                {on ? <Chip label="Chosen" tone="navy" /> : null}
+              </View>
+              <AppText variant="small">
+                {t.jobCode} · {t.subtitle} · {new Date(t.when).toLocaleDateString('en-GB')}
+              </AppText>
+            </Card>
+          </Pressable>
+        );
+      })}
+      {targets.data && targets.data.length === 0 ? (
+        <AppText variant="small">You have no jobs from the last 60 days. You can still tell us what happened.</AppText>
+      ) : null}
+      <Pressable onPress={() => setChosen('none')} accessibilityRole="radio" accessibilityState={{ selected: chosen === 'none' }}>
+        <Card tone={chosen === 'none' ? 'tint' : 'plain'} animate={false}>
+          <AppText variant="bodyBold">Not about a particular job</AppText>
+          <AppText variant="small">Something else on Beyond DIY: a message, a review, or a person.</AppText>
+        </Card>
+      </Pressable>
+
+      <AppText variant="label" style={{ marginTop: 10, marginBottom: 4 }}>
         What kind of concern?
       </AppText>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {ORDER.map((c) => (
+        {ORDER.filter((c) => !(isTradeSide && c === 'not_on_list')).map((c) => (
           <Chip key={c} label={CATEGORY_LABEL[c]} selected={category === c} onPress={() => setCategory(c)} />
         ))}
       </View>
@@ -99,9 +139,9 @@ export default function Concern() {
         max={6}
       />
       <AppText variant="small" style={{ marginBottom: 6 }}>
-        {jobId
+        {selectedJob && !isTradeSide
           ? 'If someone not on the list came, or you felt unsafe, the tradesperson is paused straight away while we look into it.'
-          : 'To report a particular job, open the report and tap Report a concern there.'}
+          : 'Our team reads every report.'}
       </AppText>
       <Button label="Send report" icon="send" onPress={() => void send()} loading={busy} />
       <AppText variant="small" style={{ marginTop: 8 }}>

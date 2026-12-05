@@ -63,6 +63,22 @@ export async function submitConcern(input: {
   return { id: data as string, photosFailed: failed };
 }
 
+export type ConcernTarget = { jobId: string; jobCode: string; side: 'customer' | 'trade'; title: string; subtitle: string; when: string };
+
+/** The people a report can be about: your recent jobs (last 60 days). */
+export async function loadConcernTargets(): Promise<ConcernTarget[]> {
+  const { data, error } = await supabase.rpc('my_concern_targets');
+  if (error) throw error;
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    jobId: r.job_id as string,
+    jobCode: r.job_code as string,
+    side: r.side === 'trade' ? 'trade' : 'customer',
+    title: r.title as string,
+    subtitle: r.subtitle as string,
+    when: r.happened_at as string,
+  }));
+}
+
 export type MyConcern = { id: string; category: ConcernCategory; status: 'open' | 'investigating' | 'resolved'; jobCode: string | null; createdAt: string };
 
 export async function loadMyConcerns(): Promise<MyConcern[]> {

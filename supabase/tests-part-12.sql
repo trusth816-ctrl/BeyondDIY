@@ -163,6 +163,20 @@ begin
   exception when others then res := res || pg_temp.r('C8 Too many reports in a day are refused, pointing to 999', sqlerrm like '%call 999%', 'blocked: ' || sqlerrm);
   end;
 
+  -- T. Choosing who it's about
+  perform pg_temp.admin(); perform pg_temp.login(sean);
+  select count(*) into n from public.my_concern_targets() t where t.job_id = v_job and t.side = 'customer' and t.title like 'Moore Plumbing%';
+  perform pg_temp.admin(); perform pg_temp.login(erin);
+  select count(*) + n * 10 into n from public.my_concern_targets() t where t.job_id = v_job;
+  res := res || pg_temp.r('T1 The tenant sees their job and its tradesperson to choose; another tenant doesn''t', n = 10, n::text);
+  perform pg_temp.admin(); perform pg_temp.login(declan);
+  select tg.title into t from public.my_concern_targets() tg where tg.job_id = v_job;
+  v_c := public.submit_concern('behaviour', v_job, 'The tenant was abusive when I arrived.', false, '{}');
+  perform pg_temp.admin();
+  select (c.subject_profile_id = sean and c.subject_business_id is null and not c.paused) into b from public.concerns c where c.id = v_c;
+  res := res || pg_temp.r('T2 A tradesperson can report the customer on their job (never pauses anyone)', b and t like 'Customer: Sean%', coalesce(t, 'none'));
+  update public.concerns set status = 'resolved', outcome = 'no_action', outcome_note = 'Test tidy-up', resolved_at = now() where id = v_c;
+
   -- R. Staff decide
   perform pg_temp.admin(); perform pg_temp.login_mfa(helper);
   select count(*) into n from public.staff_concerns('not_resolved');

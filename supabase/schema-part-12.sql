@@ -290,7 +290,7 @@ create or replace function public.submit_concern(p_category text, p_job_id uuid,
                                                  p_felt_unsafe boolean default false, p_files text[] default '{}')
 returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare me uuid := (select auth.uid()); v_job public.jobs; v_issue public.issues; v_on_job boolean := false;
+declare me uuid := (select auth.uid()); v_job public.jobs; v_issue public.issues; v_on_job boolean := false; v_trade_side boolean := false;
         v_id uuid; v_pause boolean := false; v_files text[]; v_window integer;
 begin
   if me is null then raise exception using errcode = '42501', message = 'Not allowed'; end if;
@@ -317,7 +317,10 @@ begin
     select * into v_issue from public.issues where id = v_job.issue_id;
     -- On the customer side of this job: the person who reported the problem, or the property's landlord or manager.
     v_on_job := coalesce(v_issue.reported_by = me, false) or private.can_manage_property(v_issue.property_id);
-    if not v_on_job then raise exception using errcode = '42501', message = 'Not allowed'; end if;
+    -- Or on the trade side: the business owner or the worker sent. Their reports are about the customer and never pause anyone.
+    v_trade_side := not v_on_job and (coalesce(v_job.assigned_worker_id = me, false)
+                    or exists (select 1 from public.trade_businesses b where b.id = v_job.assigned_business_id and b.owner_profile_id = me));
+    if not v_on_job and not v_trade_side then raise exception using errcode = '42501', message = 'Not allowed'; end if;
   end if;
 
   v_window := coalesce(private.setting('auto_pause_window_days'), 7);
@@ -328,7 +331,9 @@ begin
 
   insert into public.concerns (reporter_id, category, felt_unsafe, job_id, subject_business_id, subject_profile_id,
                                details, files, priority, paused)
-  values (me, p_category, coalesce(p_felt_unsafe, false), v_job.id, v_job.assigned_business_id, v_job.assigned_worker_id,
+  values (me, p_category, coalesce(p_felt_unsafe, false), v_job.id,
+          case when v_trade_side then null else v_job.assigned_business_id end,
+          case when v_trade_side then v_issue.reported_by else v_job.assigned_worker_id end,
           trim(p_details), v_files,
           case when p_category in ('not_on_list', 'safety') or v_pause then 'urgent' else 'normal' end, v_pause)
   returning id into v_id;
@@ -346,6 +351,33 @@ begin
   end if;
   return v_id;
 end $$;
+
+-- Who a report can be about: the signed-in person's recent jobs (last 60 days), shown on the Report a concern screen.
+-- Customers see the tradesperson; tradespeople see the customer's first name. Nobody sees anyone they haven't dealt with.
+create or replace function public.my_concern_targets()
+returns table (job_id uuid, job_code text, side text, title text, subtitle text, happened_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select j.id, j.job_code,
+         case when (i.reported_by = (select auth.uid()) or private.can_manage_property(i.property_id)) then 'customer' else 'trade' end,
+         case when (i.reported_by = (select auth.uid()) or private.can_manage_property(i.property_id))
+              then coalesce(b.trading_name, 'Tradesperson') || coalesce(' · ' || private.short_name(j.assigned_worker_id), '')
+              else 'Customer: ' || coalesce(private.short_name(i.reported_by), 'the customer') end,
+         ic.label || ' · ' || pr.postcode,
+         coalesce(j.arrived_at, j.accepted_at, j.created_at)
+  from public.jobs j
+  join public.issues i on i.id = j.issue_id
+  join public.properties pr on pr.id = i.property_id
+  left join public.issue_categories ic on ic.code = i.category_code
+  left join public.trade_businesses b on b.id = j.assigned_business_id
+  where j.assigned_business_id is not null
+    and coalesce(j.arrived_at, j.accepted_at, j.created_at) > now() - interval '60 days'
+    and (i.reported_by = (select auth.uid())
+         or private.can_manage_property(i.property_id)
+         or j.assigned_worker_id = (select auth.uid())
+         or b.owner_profile_id = (select auth.uid()))
+  order by coalesce(j.arrived_at, j.accepted_at, j.created_at) desc
+  limit 20
+$$;
 
 -- A reporter's own concerns (status only; staff notes are internal).
 create or replace function public.my_concerns()
@@ -872,7 +904,7 @@ do $grants$
 declare f text;
 begin
   foreach f in array array[
-    'public.submit_concern(text, uuid, text, boolean, text[])', 'public.my_concerns()', 'public.my_suspension()',
+    'public.submit_concern(text, uuid, text, boolean, text[])', 'public.my_concern_targets()', 'public.my_concerns()', 'public.my_suspension()',
     'public.request_suspension_review(text)', 'public.staff_me()', 'public.staff_overview()', 'public.staff_concerns(text)',
     'public.staff_concern_detail(uuid)', 'public.staff_assign_concern(uuid)', 'public.staff_add_concern_note(uuid, text)',
     'public.staff_resolve_concern(uuid, text, text)', 'public.staff_suspend(uuid, uuid, text, timestamptz)',
