@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { Banner, Button } from '@/components/ui';
@@ -8,21 +8,37 @@ import { loadIssues, loadProperties } from '@/features/data';
 import { IssueCards, ListStates, PropertyCards } from '@/features/lists';
 import { AccountPanel } from '@/features/account-panel';
 import { useQuery } from '@/hooks/use-query';
+import { useAuth } from '@/lib/auth';
 import { colors, MIN_TOUCH } from '@/theme/tokens';
 import { loadOrgManagers, shortName, type OrgManager } from '@/features/managers/api';
 import { loadMyPlan } from '@/features/plans/api';
 import { PlanSummary } from '@/features/plans/plan-summary';
 
+/** Top-right of each main screen: Report a concern (shield) and Account (person). */
 export function AccountButton() {
+  const { profile } = useAuth();
+  const showConcern = profile?.account_type !== 'admin';
   return (
-    <Pressable
-      onPress={() => router.push('/account')}
-      accessibilityRole="button"
-      accessibilityLabel="Your account"
-      hitSlop={6}
-      style={{ width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name="person-circle-outline" size={30} color={colors.teal} />
-    </Pressable>
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      {showConcern ? (
+        <Pressable
+          onPress={() => router.push('/concern')}
+          accessibilityRole="button"
+          accessibilityLabel="Report a concern"
+          hitSlop={6}
+          style={{ width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="shield-outline" size={26} color={colors.attentionStrong} />
+        </Pressable>
+      ) : null}
+      <Pressable
+        onPress={() => router.push('/account')}
+        accessibilityRole="button"
+        accessibilityLabel="Your account"
+        hitSlop={6}
+        style={{ width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="person-circle-outline" size={30} color={colors.teal} />
+      </Pressable>
+    </View>
   );
 }
 

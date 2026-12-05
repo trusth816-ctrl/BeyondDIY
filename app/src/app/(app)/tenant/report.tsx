@@ -39,6 +39,12 @@ export default function TenantReport() {
         </Card>
       ) : null}
 
+      <Card animate={false} style={{ marginTop: 12 }}>
+        <AppText variant="bodyBold">Worried about a tradesperson?</AppText>
+        <AppText variant="small">Someone not on your job turned up, you felt unsafe, or something wasn’t right. Tell our team.</AppText>
+        <Button label="Report a concern" kind="secondary" icon="shield-outline" onPress={() => router.push('/concern')} />
+      </Card>
+
       {/* Emergency information is always visible. Red is used ONLY for emergencies. */}
       <Card tone="emergency" animate={false} style={{ marginTop: 16 }}>
         <AppText variant="bodyBold" style={{ color: colors.emergency }}>

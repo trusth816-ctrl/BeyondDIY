@@ -77,7 +77,7 @@ export default function DisputeScreen() {
       {done ? (
         <>
           <Button label="Back to the job" onPress={() => router.back()} />
-          <Button label="Report a concern" kind="secondary" icon="shield-outline" onPress={() => router.push('/concern')} />
+          <Button label="Report a concern" kind="secondary" icon="shield-outline" onPress={() => router.push({ pathname: '/concern', params: { jobId } })} />
         </>
       ) : (
         <>

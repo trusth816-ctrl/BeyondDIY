@@ -51,6 +51,10 @@ begin
   perform pg_temp.new_user(boss, 'admin@beyond-diy.example', 'Beyond Admin', 'owner');
   perform pg_temp.admin();
   update public.profiles set account_type = 'admin' where id = boss;   -- only possible in the SQL editor
+  -- Part 12: staff also need a staff role (does nothing before Part 12).
+  if to_regclass('public.staff_members') is not null then
+    execute format('insert into public.staff_members (profile_id, role) values (%L, %L) on conflict (profile_id) do nothing', boss, 'super_admin');
+  end if;
   select id into v_org_c from public.organisations where created_by = ciaran;
 
   -- P. Who can see and change plans

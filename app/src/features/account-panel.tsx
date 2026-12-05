@@ -4,6 +4,7 @@ import { Linking } from 'react-native';
 
 import { AppText, Button, Card, Chip, LinkText } from '@/components/ui';
 import { ROLE_LABEL } from '@/features/roles';
+import { PausedPanel } from '@/features/safety/paused-panel';
 import { useAuth } from '@/lib/auth';
 import { Alert } from '@/lib/alert';
 
@@ -30,6 +31,7 @@ export function AccountPanel() {
 
   return (
     <>
+      <PausedPanel />
       <Card animate={false}>
         <AppText variant="bodyBold">{profile.full_name}</AppText>
         <AppText variant="small" selectable>
@@ -40,6 +42,9 @@ export function AccountPanel() {
           <AppText variant="small">HMO tools: {profile.wants_hmo_tools ? 'on' : 'off (optional)'}</AppText>
         ) : null}
       </Card>
+      {profile.account_type !== 'admin' ? (
+        <Button label="Report a concern" kind="secondary" icon="shield-outline" onPress={() => router.push('/concern')} />
+      ) : null}
       {profile.account_type === 'owner' || profile.account_type === 'homeowner' ? (
         <LinkText label="Your plan" hint="See your plan or choose another" onPress={() => router.push('/plan')} />
       ) : null}

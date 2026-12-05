@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import { View } from 'react-native';
 
 import { HelpFab } from '@/components/help-fab';
+import { PausedBar } from '@/features/safety/paused-panel';
 import { colors, fonts } from '@/theme/tokens';
 
 export type TabDef = { name: string; title: string; icon: keyof typeof Ionicons.glyphMap };
@@ -11,6 +12,7 @@ export type TabDef = { name: string; title: string; icon: keyof typeof Ionicons.
 export function RoleTabs({ tabs }: { tabs: TabDef[] }) {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
+      <PausedBar />
       <Tabs
         screenOptions={{
           headerShown: false,

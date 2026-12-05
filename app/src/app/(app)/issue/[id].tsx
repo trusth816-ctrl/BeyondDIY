@@ -207,12 +207,26 @@ export default function IssuePage() {
 
       <CustomerVideo issue={i} landlordSide={landlordSide} isOwner={isOwner} onChanged={q.reload} />
 
+      {i.job?.safetyFlag ? (
+        <Banner
+          tone="attention"
+          text="Safety check: a report about this tradesperson is being looked at. They’re paused from new jobs. Only let in the person shown on the job, and ask for the job code."
+        />
+      ) : null}
       {i.job ? (
         <>
           <SectionTitle>{['dispatching', 'no_tradesperson', 'needs_category'].includes(i.job.status) ? 'Finding a tradesperson' : 'Who’s coming'}</SectionTitle>
           <DispatchCard jobId={i.job.id} jobStatus={i.job.status} landlordSide={landlordSide} onChanged={q.reload} />
           {!['dispatching', 'no_tradesperson', 'needs_category'].includes(i.job.status) ? (
             <AppText variant="small">When they arrive, ask them for job code {i.job.code}. Only let in someone who knows it.</AppText>
+          ) : null}
+          {!['dispatching', 'no_tradesperson', 'needs_category'].includes(i.job.status) && i.status !== 'cancelled' ? (
+            <Button
+              label="Not the person shown, or feel unsafe? Report it"
+              kind="secondary"
+              icon="shield-outline"
+              onPress={() => router.push({ pathname: '/concern', params: { jobId: i.job!.id } })}
+            />
           ) : null}
         </>
       ) : null}
@@ -247,8 +261,14 @@ export default function IssuePage() {
       </View>
 
       {canCancel ? <Button label="Cancel report" kind="secondary" icon="close-circle-outline" onPress={confirmCancel} loading={busy === 'cancel'} /> : null}
-      {!landlordSide && i.status !== 'cancelled' ? (
-        <Button label="Report a concern" kind="secondary" icon="shield-outline" onPress={() => router.push('/concern')} />
+      {/* At the bottom only when the "Not the person shown?" button above isn't showing. */}
+      {i.status !== 'cancelled' && (!i.job || ['dispatching', 'no_tradesperson', 'needs_category'].includes(i.job.status)) && (!landlordSide || i.job) ? (
+        <Button
+          label="Report a concern"
+          kind="secondary"
+          icon="shield-outline"
+          onPress={() => router.push(i.job ? { pathname: '/concern', params: { jobId: i.job.id } } : '/concern')}
+        />
       ) : null}
     </Screen>
   );

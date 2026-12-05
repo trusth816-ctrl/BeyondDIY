@@ -57,12 +57,13 @@ export default function Verify() {
   }
 
   return (
-    <Screen title="Check your email" subtitle={validEmail ? `We sent a code to ${email}` : undefined} back>
+    <Screen title="Check your email" subtitle={validEmail ? `If ${email} is new, we’ve sent it a code` : undefined} back>
       {error ? <Banner text={error} /> : null}
       {info ? <Banner tone="tint" text={info} /> : null}
       <AppText style={{ marginBottom: 8 }}>
-        If the email shows a code, enter it below. If it shows a link instead, tap the link, then come back and sign in.
+        Enter the code from the email below. Already have an account with this email? We don’t send a new code: sign in instead.
       </AppText>
+      <LinkText label="I already have an account: sign in" onPress={() => router.replace('/sign-in')} />
       <TextField
         label="Confirmation code"
         value={code}

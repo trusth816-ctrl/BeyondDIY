@@ -1,5 +1,37 @@
 # Changelog
 
+## Part 12b.1 – Report a concern is easier to find (5 December 2026)
+
+### Changed
+- A **shield button** sits next to the account icon at the top of every main screen (landlords, tenants, tradespeople).
+- **Account** has a "Report a concern" button for every role (managers and homeowners reach it from their Account tab).
+- The tenant home screen has a **"Worried about a tradesperson?"** card.
+- On a report, right under "Who's coming": **"Not the person shown, or feel unsafe? Report it"**, already linked to that job.
+- Checked in Chrome at phone size; no database change.
+
+
+## Part 12a + 12b – Staff roles, two-factor checks, concerns, auto-pause, suspensions (5 December 2026)
+
+**Status:** TypeScript strict and lint pass; the web, iOS and Android bundles build; 75 unit tests pass. Database: 33 new tests pass, all earlier tests still pass, and the file was run twice **the way the Supabase SQL Editor runs it** (whole file as one query). Report a concern and the paused-account screen were tried in Chrome (phone size) against a stand-in database: the report and the review request send exactly the right details. **Not yet tried against your real database or on a real phone.** The staff web dashboard is Part 12c.
+
+### Added (database: `schema-part-12.sql`, `tests-part-12.sql`)
+- **Staff roles:** `staff_members` with super admin, admin and support. Your existing admin account becomes super admin.
+- **Two-factor check** for every staff action when `staff_mfa_required` = 1 (starts at 0 so the phone admin keeps working; switch on in the SQL editor when the dashboard is live). Part 11's admin functions use it too. It can't be switched off from the app.
+- **Concerns** with categories, photos (private `concern-evidence` bucket, own folder only), priority, status, staff notes, outcomes, and a limit of 5 reports a day.
+- **Auto-pause (option B)** with the agreed safeguards: on the job, within 7 days, not after 2 false reports, new jobs only, booked jobs flagged, neutral message.
+- **Suspensions:** paused or suspended people can't report, quote, pay, review or accept jobs (checked in the database); they can ask for a review once at a time. Staff lift with a reason.
+- **Staff functions for the dashboard:** overview, concerns, suspensions, verification queue and decisions (replaces the SQL editor), expiring credentials, reported reviews, disputes, look-up, person and job details (reason required and logged), private-file access only after logging why (support never sees ID or right-to-work documents), staff management, audit and access logs.
+
+### Added (phone app)
+- **Report a concern** now works: categories, "I felt unsafe…" for Safety, up to 6 photos, linked to the job from the report and dispute pages (landlords can report too), and "Your reports" with status.
+- **Paused account:** a bar across the top of every tab, and on Account the reason with "Ask us to look again".
+- **Safety check banner** on a report whose tradesperson is paused.
+- Clearer sign-up message: "If this email is new, we've sent it a code… Already have an account? Sign in."
+
+### Changed
+- `tests-part-11.sql` gives its test admin a staff role when Part 12 is installed.
+
+
 ## Part 11.1 – Fix: Part 11 database update failed in the Supabase SQL Editor (5 December 2026)
 
 ### Fixed

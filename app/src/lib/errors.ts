@@ -118,6 +118,18 @@ const SAFE_DB_MESSAGES = [
   'Choose the cover limit',
   'Check the cover dates',
   'Add the insurance certificate',
+  // Part 12: concerns and paused accounts
+  'Choose what kind of concern it is',
+  'Tell us what happened',
+  'You have sent several reports today',
+  'Add up to 6 photos',
+  "Those photos couldn't be attached",
+  'Job not found',
+  'Your account is paused',
+  "That worker's account is paused",
+  "Your account isn't paused",
+  'Tell us why we should look again',
+  'You have already asked us to look again',
   // Part 11: plans
   "You've reached your plan's limit",
   'Only the lead owner can change the plan',

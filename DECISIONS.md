@@ -408,3 +408,26 @@ Defaults you accepted (questions 13–26), plus decisions I made while building.
 | Payment | Placeholder for the demo, like Part 7. Live billing (Stripe or PayPal subscriptions, renewal reminders, failed payments) is a separate step after the demo. |
 | VAT | Prices shown as entered. If Beyond DIY registers for VAT, consumer prices must include VAT. **(confirm with an accountant)** |
 | Change history | Plans, prices, discounts, offers, settings and feature switches are recorded in the append-only audit log with who changed them. |
+
+## Part 12 plan: safety, staff roles and the admin web dashboard (decided 5 December 2026, to build after the demo)
+
+| Decision | Detail |
+|---|---|
+| Admin dashboard | A separate web app (`admin-web/`, own Netlify site), not screens in the phone app. The Part 11 admin tabs move there and leave the phone app. **(Founder)** |
+| Staff roles | Super admin (everything, incl. plans, settings, staff, audit log), Admin (concerns, verification, reviews, disputes, suspensions, look-up), Support (read-only; can't change anything or open right-to-work documents). **(Founder)** |
+| Two-factor login | Required for every staff role (authenticator app). The database refuses staff actions without it. 30-minute idle sign-out. **(Founder)** |
+| Auto-pause (option B) | A tradesperson stops getting new jobs straight away on a "someone not on the list turned up" report, or a Safety report where the reporter ticks "I felt unsafe / threatened / inappropriate behaviour". Other safety reports go to the urgent queue without a pause. **(Founder)** |
+| Auto-pause safeguards | Only people on that job (reporting tenant, landlord, their manager), within 7 days of the visit; new jobs only (today's booked jobs are flagged, not cancelled); neutral message to the tradesperson without the reporter's name; urgent admin queue with a 24-hour target; repeat false reporters flagged and lose the ability to trigger a pause; every pause and restore logged with a reason. |
+| Suspended accounts | Can still sign in to see why and ask for a review; can't take jobs, report, quote or pay. Enforced in the database. Restoring needs a reason. |
+| Staff never delete | Only pause, hide or close. Opening personal documents asks for a reason and is logged. |
+| Legal | Terms of use must allow pausing while a report is checked; safeguarding process; how long concern evidence is kept; limited, logged staff access to right-to-work documents. **(confirm with a solicitor / UK GDPR)** |
+
+### Part 12a/12b, how it was built
+
+| Decision | Detail |
+|---|---|
+| Staff accounts | Account type stays `admin`; the role lives in `staff_members` (no new account type, so the file runs in one go in the Supabase SQL Editor). A super admin adds staff from an existing confirmed Manager account with no landlords; landlord or tradesperson accounts can't be made staff. |
+| Two-factor rollout | `staff_mfa_required` starts at 0 so today's phone admin keeps working, and is switched to 1 in the SQL editor when the web dashboard (with authenticator-app sign-in) goes live. It can't be changed from the app. **(my call)** |
+| Private files for staff | Storage only lets staff open a file for 10 minutes after they log why (`staff_open_document`). Support can open concern and job photos, never ID or right-to-work documents. |
+| Disputes in the dashboard | Read-only for now; changing a settled split needs real payments first. **(my call)** |
+| Emails to reporters when a concern closes | Recorded as `reporter_notified_at`; sending comes with the dashboard (Part 12c), via Brevo. |
