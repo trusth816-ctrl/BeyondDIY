@@ -487,9 +487,10 @@ begin
   select count(*) into n from public.assistant_messages;
   res := res || pg_temp.r('A1 People see only their own assistant chats', n = 0, n || ' of Sean''s messages visible');
   begin
-    insert into public.assistant_messages (role, content, responder) values ('assistant', 'Pretend AI answer', 'model');
-    res := res || pg_temp.r('A2 The app cannot log answers as coming from a real AI model', false, 'inserted');
-  exception when others then res := res || pg_temp.r('A2 The app cannot log answers as coming from a real AI model', true, 'blocked: ' || sqlerrm);
+    -- Since Part 12e real AI answers may be labelled 'model'; any other label (e.g. a person) is still refused.
+    insert into public.assistant_messages (role, content, responder) values ('assistant', 'Pretend person answer', 'human');
+    res := res || pg_temp.r('A2 The app cannot log answers as coming from a person', false, 'inserted');
+  exception when others then res := res || pg_temp.r('A2 The app cannot log answers as coming from a person', true, 'blocked: ' || sqlerrm);
   end;
 
   perform pg_temp.admin();

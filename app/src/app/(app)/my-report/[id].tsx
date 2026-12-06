@@ -48,6 +48,21 @@ export default function MyReport() {
         {c.feltUnsafe ? <AppText variant="small">You said you felt unsafe.</AppText> : null}
       </Card>
 
+      {c.whoCame ? (
+        <Card animate={false}>
+          <AppText variant="bodyBold">Who came?</AppText>
+          <AppText>
+            {c.whoCame === 'asked'
+              ? `We’ve asked the business who attended. They have until ${c.whoCameDueAt ? new Date(c.whoCameDueAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : 'soon'} to answer.`
+              : c.whoCame === 'confirmed'
+                ? 'The business confirmed it was someone on their verified team. Our team is still checking your report.'
+                : c.whoCame === 'not_listed'
+                  ? 'The business said it wasn’t someone on their verified team, so they’re paused while we look into it.'
+                  : 'The business didn’t answer in time, so they’re paused until they do and our team has checked.'}
+          </AppText>
+        </Card>
+      ) : null}
+
       {c.stillPaused ? (
         <Card tone="attention" animate={false}>
           <AppText variant="bodyBold">The tradesperson is paused</AppText>

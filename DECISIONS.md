@@ -431,3 +431,40 @@ Defaults you accepted (questions 13–26), plus decisions I made while building.
 | Private files for staff | Storage only lets staff open a file for 10 minutes after they log why (`staff_open_document`). Support can open concern and job photos, never ID or right-to-work documents. |
 | Disputes in the dashboard | Read-only for now; changing a settled split needs real payments first. **(my call)** |
 | Emails to reporters when a concern closes | Recorded as `reporter_notified_at`; sending comes with the dashboard (Part 12c), via Brevo. |
+
+### Part 12b.4: "Who came?" (founder decision, 6 December 2026)
+
+| Decision | Detail |
+|---|---|
+| Pause straight away | Only Safety reports where the reporter ticks "I felt unsafe / threatened / inappropriate behaviour" (harassment). **(Founder)** |
+| "Someone not on the list" | The business is asked who attended (2 hours). A verified team member clears it; "not on this list" or no answer pauses them. Staff still review every report. **(Founder)** |
+| No scheduled job | The deadline is checked whenever the system asks "is this business live?", so it takes effect the moment it passes. **(my call)** |
+| Settings | `not_on_list_mode` and `who_came_minutes`, changeable by super admin. |
+
+### Part 12c/12d: the staff dashboard (6 December 2026)
+
+| Decision | Detail |
+|---|---|
+| Technology | Vite + React + TypeScript (strict), React Router, supabase-js. Separate from the Expo app: smaller, no phone code, its own security headers. **(my call)** |
+| Two-factor in the dashboard | Always required at sign-in, even while the database switch is still 0, so there is never a window where the dashboard works without it. **(my call)** |
+| Sessions | Kept in the browser tab only (sessionStorage); 30-minute idle sign-out. Nothing stays on a shared computer. |
+| Data access | Only through the `staff_*` / `admin_*` database functions, which check the role on every call. Menus hidden by role are a convenience, not the protection. |
+| Sensitive values | Share codes and dates of birth are partly hidden on screen; staff open the document (logged) if they need more. **(my call)** |
+| Phone app | Super admin screens removed; staff accounts see a pointer to the dashboard. A lost phone can't expose staff tools. **(Founder, from Part 12 plan)** |
+| Reporter emails | Not built yet; needs Brevo. After the demo. **(my call)** |
+| Legal | Logged reasons for opening documents, partial hiding of right-to-work data, and how long the access log is kept. **(confirm with a solicitor / UK GDPR)** |
+
+### Part 12e: real AI and documents (6 December 2026)
+
+| Decision | Detail |
+|---|---|
+| Real AI, not "looks like AI" | Founder asked for the chatbot to look AI-connected. I built a real AI connection instead: presenting fixed answers as AI to investors or users would be misleading. **(my call, founder agreed)** |
+| Provider | Groq free plan: no card, no charges (it just stops at the limit), and it doesn't train on your data according to a third-party summary. Google Gemini's free tier was ruled out: its terms only allow paid use for apps used by people in the UK. The function works with any OpenAI-compatible provider, so a paid model (e.g. Claude) is a change of secrets only. **(Founder: free option; confirm Groq's terms and data processing before launch: UK GDPR)** |
+| What's sent | Question, account type, the last 6 chat lines. No names, emails, addresses or job details. The chat note asks people not to share personal details. |
+| Safety | The app's fixed safety rules run before the AI and check after; the AI's own instructions also forbid gas/electrical instructions, claiming to be a person and quoting plan prices. |
+| Fallback | Any AI problem → the fixed answers, labelled as fixed. The chat never just fails. |
+| Limits | 40 questions per person per day (setting). The free plan also has its own per-minute limit (about 8,000 tokens a minute per model); the smaller model is tried when the larger is busy. |
+| Labels | `responder` can now be `scripted` or `model`; anything else (e.g. a person) is refused. The app labels its own messages (people can only write their own chat history). |
+| Staff documents | Admins see every document at any time, in full, with download, because they must check with official bodies (GOV.UK share code check, Gas Safe Register…). One logged reason per look; each file opened is logged. Support excluded. **(Founder; confirm retention of downloaded copies: UK GDPR)** |
+| Downloaded files | Files downloaded to a staff computer leave our access controls. Staff should delete them after checking. **(confirm a staff data-handling policy)** |
+

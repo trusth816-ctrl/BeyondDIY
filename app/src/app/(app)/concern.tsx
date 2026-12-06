@@ -34,7 +34,7 @@ export default function Concern() {
   const [photos, setPhotos] = useState<PickedFile[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState<{ id: string; photosFailed: number; paused: boolean; couldPause: boolean } | null>(null);
+  const [sent, setSent] = useState<{ id: string; photosFailed: number; paused: boolean; couldPause: boolean; asked: boolean } | null>(null);
 
   async function addPhotos() {
     const picked = await pickPhotos(6 - photos.length);
@@ -52,7 +52,8 @@ export default function Concern() {
       const r = await submitConcern({ myId: profile.id, category, jobId: selectedJob, details, feltUnsafe, photos });
       const list = await loadMyConcerns().catch(() => []);
       const couldPause = !!selectedJob && !isTradeSide && (category === 'not_on_list' || (category === 'safety' && feltUnsafe));
-      setSent({ id: r.id, photosFailed: r.photosFailed, paused: list.find((c) => c.id === r.id)?.paused ?? false, couldPause });
+      const mineNow = list.find((c) => c.id === r.id);
+      setSent({ id: r.id, photosFailed: r.photosFailed, paused: mineNow?.paused ?? false, couldPause, asked: mineNow?.whoCame === 'asked' });
       mine.reload();
     } catch (e) {
       setError(friendlyError(e, 'Your report wasn’t sent. Please try again, or call 999 if someone is in danger.'));
@@ -78,6 +79,13 @@ export default function Concern() {
           <Card tone="attention" animate={false}>
             <AppText variant="bodyBold">The tradesperson is paused</AppText>
             <AppText>They won’t get any new jobs while our team looks into this. We aim to respond within 24 hours.</AppText>
+          </Card>
+        ) : sent.asked ? (
+          <Card tone="attention" animate={false}>
+            <AppText variant="bodyBold">We’ve asked the tradesperson who came</AppText>
+            <AppText>
+              They have 2 hours to tell us. If it wasn’t someone on their verified team, or they don’t answer, they’re paused. Until then, don’t let anyone in who isn’t the person shown.
+            </AppText>
           </Card>
         ) : sent.couldPause ? (
           <Card animate={false}>
@@ -128,7 +136,7 @@ export default function Concern() {
       />
       <AppText variant="small" style={{ marginBottom: 6 }}>
         {selectedJob && !isTradeSide
-          ? 'If someone not on the list came, or you felt unsafe, the tradesperson is paused straight away while we look into it.'
+          ? 'If you felt unsafe or harassed, the tradesperson is paused straight away. If someone not on the list came, we ask the business who it was.'
           : 'Our team reads every report.'}
       </AppText>
       <Button label="Send report" icon="send" onPress={() => void send()} loading={busy} />

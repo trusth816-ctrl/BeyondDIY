@@ -1,30 +1,38 @@
 /**
- * Chooses which responder the app uses. Scripted is the default and the only
- * one used in the MVP. To switch to a real AI model later:
- *   1. Deploy a Supabase Edge Function called "assistant" that keeps the model's
- *      key on the server (never in the app). Cost and data protection: confirm.
- *   2. Set EXPO_PUBLIC_ASSISTANT_MODE=model in .env.local.
- * The safety rules in engine.ts still run before and after, whichever is used.
+ * Chooses which responder the app uses (Part 12e).
+ *
+ * - "model" (default): real AI answers from the Supabase Edge Function "assistant". The AI key stays
+ *   on the server. If the AI isn't set up, is busy, or the person has used today's questions, the
+ *   fixed (scripted) answers are used instead, and labelled as such.
+ * - "scripted": set EXPO_PUBLIC_ASSISTANT_MODE=scripted in .env.local to never call the AI.
+ *
+ * The safety rules in engine.ts (emergencies, gas/electrics DIY, "are you a person?") always run
+ * before, and check every answer after, whichever responder is used.
  */
 import { supabase } from '@/lib/supabase';
 
 import { createAssistant } from './engine';
+import { ModelWithFallbackResponder } from './model';
 import { ScriptedResponder } from './scripted';
-import type { AssistantContext, AssistantReply, Responder } from './types';
 
-class EdgeFunctionResponder implements Responder {
-  readonly name = 'model' as const;
+const AI_WAIT_MS = 20_000;
 
-  async respond(message: string, ctx: AssistantContext): Promise<AssistantReply> {
-    // Only the message and role are sent. No names, emails or addresses.
-    const { data, error } = await supabase.functions.invoke('assistant', { body: { message, role: ctx.role } });
+async function askEdgeFunction(body: Record<string, unknown>): Promise<string> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('AI took too long')), AI_WAIT_MS);
+  });
+  try {
+    const { data, error } = await Promise.race([supabase.functions.invoke('assistant', { body }), timeout]);
     if (error) throw error;
-    const text = typeof data?.text === 'string' ? data.text.slice(0, 2000) : '';
-    if (!text) throw new Error('Empty answer');
-    return { kind: 'answer', responder: 'model', text };
+    return typeof data?.text === 'string' ? data.text : '';
+  } finally {
+    clearTimeout(timer);
   }
 }
 
-const mode = process.env.EXPO_PUBLIC_ASSISTANT_MODE === 'model' ? 'model' : 'scripted';
+export const assistantMode: 'model' | 'scripted' = process.env.EXPO_PUBLIC_ASSISTANT_MODE === 'scripted' ? 'scripted' : 'model';
 
-export const assistant = createAssistant(mode === 'model' ? new EdgeFunctionResponder() : new ScriptedResponder());
+export const assistant = createAssistant(
+  assistantMode === 'model' ? new ModelWithFallbackResponder(askEdgeFunction) : new ScriptedResponder(),
+);

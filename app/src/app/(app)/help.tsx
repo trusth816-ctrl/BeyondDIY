@@ -18,7 +18,7 @@ import { AppText, Banner, Chip, Title } from '@/components/ui';
 import { Alert } from '@/lib/alert';
 import { Bubble, TypingIndicator } from '@/features/assistant/chat-ui';
 import { deleteHistory, loadHistory, saveExchange, type ChatMessage } from '@/features/assistant/chat-store';
-import { assistant } from '@/features/assistant/responders';
+import { assistant, assistantMode } from '@/features/assistant/responders';
 import { concernReply, detectEmergency, emergencyReply, MAX_MESSAGE_LENGTH } from '@/features/assistant/safety';
 import { suggestionsFor } from '@/features/assistant/scripted';
 import type { AssistantRole } from '@/features/assistant/types';
@@ -101,16 +101,19 @@ export default function Help() {
     setMessages((m) => [...m, mine]);
     setThinking(true);
 
-    const reply = await assistant.ask(question, { role, firstName });
-    // Emergencies appear at once; other answers after a short, natural pause.
-    if (reply.kind !== 'emergency' && !reduced) await new Promise((r) => setTimeout(r, 500));
+    // The last few lines of this chat help the AI with follow-up questions ("and how long does that take?").
+    const history = messages.slice(-6).map((m) => ({ role: m.role, text: m.text }));
+    const reply = await assistant.ask(question, { role, firstName, history });
+    // Fixed answers are instant, so they appear after a short, natural pause. Emergencies and AI answers appear at once.
+    if (reply.kind !== 'emergency' && reply.responder !== 'model' && !reduced) await new Promise((r) => setTimeout(r, 500));
 
-    const theirs: ChatMessage = { id: nextId(), role: 'assistant', text: reply.text, reply, createdAt: new Date().toISOString() };
+    const by = reply.responder === 'model' ? 'model' : 'scripted';
+    const theirs: ChatMessage = { id: nextId(), role: 'assistant', text: reply.text, reply, responder: by, createdAt: new Date().toISOString() };
     setMessages((m) => [...m, theirs]);
     setThinking(false);
     AccessibilityInfo.announceForAccessibility(reply.kind === 'emergency' ? `Possible emergency. ${reply.text}` : reply.text);
 
-    const saved = await saveExchange(question, reply.text, reply.kind);
+    const saved = await saveExchange(question, reply.text, reply.kind, by);
     setSaveWarning(!saved);
   }
 
@@ -141,7 +144,7 @@ export default function Help() {
   const greeting: ChatMessage = {
     id: 'greeting',
     role: 'assistant',
-    text: `Hi${firstName ? ` ${firstName}` : ''}, I can help with using the app, jobs and payments.`,
+    text: `Hi${firstName ? ` ${firstName}` : ''}, I can help with repairs, using the app, jobs and payments. Ask me anything.`,
     createdAt: '',
   };
 
@@ -150,7 +153,7 @@ export default function Help() {
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <Title>Help</Title>
-          <AppText variant="small">Beyond DIY assistant</AppText>
+          <AppText variant="small">{assistantMode === 'model' ? 'Beyond DIY AI assistant' : 'Beyond DIY assistant'}</AppText>
         </View>
         {messages.length > 0 ? (
           <Pressable onPress={confirmDelete} accessibilityRole="button" accessibilityLabel="Delete this chat" style={styles.iconBtn}>
@@ -196,7 +199,9 @@ export default function Help() {
         {saveWarning ? <Banner tone="attention" text="This chat couldn’t be saved, but your answers are still shown." /> : null}
 
         <AppText variant="small" center style={styles.note}>
-          This is an automated assistant, not a person. For safety issues, use Report a concern.
+          {assistantMode === 'model'
+            ? 'AI assistant, not a person. It can make mistakes. Don’t share personal details. For safety issues, use Report a concern.'
+            : 'This is an automated assistant, not a person. For safety issues, use Report a concern.'}
         </AppText>
         <View style={styles.inputRow}>
           <TextInput

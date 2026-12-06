@@ -16,6 +16,8 @@ export type AssistantRole =
 export type AssistantContext = {
   role: AssistantRole;
   firstName: string;
+  /** The last few lines of this chat, so the AI understands follow-up questions (Part 12e). */
+  history?: { role: 'user' | 'assistant'; text: string }[];
 };
 
 export type EmergencyKind = 'gas' | 'carbon_monoxide' | 'fire_smoke' | 'sparks' | 'flooding_electrics';
@@ -31,7 +33,7 @@ export type AssistantReply = {
   text: string;
   emergencyKind?: EmergencyKind;
   actions?: ReplyAction[];
-  /** Which responder produced it. Only 'scripted' exists in the MVP. */
+  /** Which responder produced it: 'model' = real AI (Part 12e), 'scripted' = fixed answers, 'safety' = safety rules. */
   responder: 'scripted' | 'model' | 'safety';
 };
 

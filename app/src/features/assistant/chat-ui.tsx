@@ -69,8 +69,15 @@ export function Bubble({ message }: { message: ChatMessage }) {
     );
   }
 
+  const byAi = (reply?.responder ?? message.responder) === 'model';
   return (
-    <Animated.View style={[styles.bot, anim]} accessible accessibilityLabel={`Assistant: ${message.text}`}>
+    <Animated.View style={[styles.bot, anim]} accessible accessibilityLabel={`${byAi ? 'AI assistant' : 'Assistant'}: ${message.text}`}>
+      {byAi ? (
+        <View style={styles.aiTag}>
+          <Ionicons name="sparkles" size={12} color={colors.teal} />
+          <Text maxFontSizeMultiplier={1.4} style={styles.aiTagText}>AI answer · check important details</Text>
+        </View>
+      ) : null}
       <AppText>{message.text}</AppText>
       {reply?.actions ? <ActionButtons actions={reply.actions} /> : null}
     </Animated.View>
@@ -105,6 +112,8 @@ export function TypingIndicator() {
 }
 
 const styles = StyleSheet.create({
+  aiTag: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 },
+  aiTagText: { fontFamily: fonts.body, fontSize: 11, color: colors.teal, letterSpacing: 0.2 },
   me: {
     alignSelf: 'flex-end',
     maxWidth: '82%',

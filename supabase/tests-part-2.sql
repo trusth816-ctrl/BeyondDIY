@@ -43,12 +43,12 @@ begin
   exception when others then res := res || pg_temp.r('C2 Unknown answer types are refused', true, 'blocked: ' || sqlerrm);
   end;
 
-  -- C3: cannot pretend a reply came from a real AI
+  -- C3: only 'scripted' or 'model' (real AI, Part 12e) labels are accepted
   perform pg_temp.admin(); perform pg_temp.login(erin);
   begin
-    insert into public.assistant_messages (role, content, responder) values ('assistant', 'x', 'model');
-    res := res || pg_temp.r('C3 The app cannot label answers as coming from a real AI model', false, 'inserted');
-  exception when others then res := res || pg_temp.r('C3 The app cannot label answers as coming from a real AI model', true, 'blocked: ' || sqlerrm);
+    insert into public.assistant_messages (role, content, responder) values ('assistant', 'x', 'human');
+    res := res || pg_temp.r('C3 The app cannot label answers as coming from a person', false, 'inserted');
+  exception when others then res := res || pg_temp.r('C3 The app cannot label answers as coming from a person', true, 'blocked: ' || sqlerrm);
   end;
 
   -- C4: cannot write into someone else's chat

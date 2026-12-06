@@ -16,6 +16,7 @@ import { useInterval, useSecondsLeft } from '@/hooks/use-interval';
 import { useQuery } from '@/hooks/use-query';
 import { friendlyError } from '@/lib/errors';
 import { colors } from '@/theme/tokens';
+import { WhoCameCard } from '@/features/safety/who-came-card';
 
 const JOB_STATUS: Record<string, string> = {
   accepted: 'Accepted',
@@ -167,6 +168,7 @@ export function JobsScreen({ showOffers }: { showOffers: boolean }) {
         offers.reload();
         jobs.reload();
       }}>
+      {showOffers ? <WhoCameCard /> : null}
       {!showOffers ? <PendingInvites onChanged={jobs.reload} /> : null}
       {showOffers ? (
         <>

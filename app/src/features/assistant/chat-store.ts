@@ -13,13 +13,15 @@ export type ChatMessage = {
   text: string;
   reply?: AssistantReply; // answers given in this session (keeps buttons and emergency styling)
   savedKind?: ReplyKind | null; // answers loaded from history
+  /** Who answered: real AI ('model') or fixed answers ('scripted'). */
+  responder?: 'model' | 'scripted';
   createdAt: string;
 };
 
 export async function loadHistory(): Promise<ChatMessage[]> {
   const { data, error } = await supabase
     .from('assistant_messages')
-    .select('id, role, content, created_at, reply_kind')
+    .select('id, role, content, created_at, reply_kind, responder')
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
     .limit(50);
@@ -32,14 +34,15 @@ export async function loadHistory(): Promise<ChatMessage[]> {
       text: m.content as string,
       createdAt: m.created_at as string,
       savedKind: (m.reply_kind as ReplyKind | null) ?? null,
+      responder: m.responder === 'model' ? ('model' as const) : ('scripted' as const),
     }));
 }
 
 /** Saves the question and the answer. Returns false if saving failed (the chat still works). */
-export async function saveExchange(question: string, answer: string, kind: ReplyKind): Promise<boolean> {
+export async function saveExchange(question: string, answer: string, kind: ReplyKind, by: 'model' | 'scripted' = 'scripted'): Promise<boolean> {
   const { error } = await supabase.from('assistant_messages').insert([
-    { role: 'user', content: question.slice(0, 4000), responder: 'scripted' },
-    { role: 'assistant', content: answer.slice(0, 4000), responder: 'scripted', reply_kind: kind },
+    { role: 'user', content: question.slice(0, 4000), responder: by },
+    { role: 'assistant', content: answer.slice(0, 4000), responder: by, reply_kind: kind },
   ]);
   return !error;
 }

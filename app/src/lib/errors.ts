@@ -130,6 +130,11 @@ const SAFE_DB_MESSAGES = [
   "Your account isn't paused",
   'Tell us why we should look again',
   'You have already asked us to look again',
+  'This has already been answered',
+  'Choose someone from your verified team',
+  'Answer "Who came?" on your Jobs screen',
+  'Use 0 (never pause)',
+  'Between 15 minutes and 24 hours',
   // Part 11: plans
   "You've reached your plan's limit",
   'Only the lead owner can change the plan',

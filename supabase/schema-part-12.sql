@@ -11,10 +11,13 @@
 --     phone-app admin keeps working; switch it to 1 (SQL editor only) when the
 --     web dashboard with two-factor sign-in is live (Part 12c).
 --   * Support is read-only and never sees right-to-work or other ID documents.
--- Concerns and auto-pause (option B)
---   * "Someone not on the list turned up", or Safety with "I felt unsafe /
---     threatened / inappropriate behaviour", pauses the tradesperson's business
---     at once, if the reporter is on that job (reporting tenant, landlord or their
+-- Concerns and auto-pause (option B, with "Who came?" from Part 12b.4)
+--   * Safety with "I felt unsafe / threatened / inappropriate behaviour" pauses the
+--     tradesperson's business at once.
+--   * "Someone not on the list turned up" asks the business "Who came?" (2 hours).
+--     A verified team member clears it; "someone not on this list" or no answer
+--     pauses them. (Setting not_on_list_mode: 0 = no pause, 1 = ask, 2 = pause at once.)
+--   * Both only if the reporter is on that job (reporting tenant, landlord or their
 --     manager), within 7 days of the visit, and hasn't made repeated false reports.
 --   * Paused or suspended trades get no new jobs. Today's booked jobs are flagged,
 --     not cancelled. A suspended person can sign in to see why and ask for a review,
@@ -46,7 +49,9 @@ insert into public.app_settings (key, int_value, description) values
   ('staff_mfa_required', 0, '1 = staff must sign in with two-factor (authenticator app) to do anything. Change in the SQL editor only. Switch on when the web dashboard is live.'),
   ('concerns_per_day', 5, 'How many concerns one person can send in 24 hours.'),
   ('auto_pause_window_days', 7, 'A report can pause a tradesperson only within this many days of the visit.'),
-  ('false_reports_before_block', 2, 'After this many reports judged false, a person''s reports no longer pause anyone.')
+  ('false_reports_before_block', 2, 'After this many reports judged false, a person''s reports no longer pause anyone.'),
+  ('not_on_list_mode', 1, '"Someone not on the list" reports: 0 = never pause, 1 = ask the tradesperson who came (pause if not answered or not verified), 2 = pause at once.'),
+  ('who_came_minutes', 120, 'How long a tradesperson has to say who attended before they are paused.')
 on conflict (key) do nothing;
 
 -- The staff member's role, or null. Needs two-factor when staff_mfa_required = 1.
@@ -87,6 +92,8 @@ begin
   if p_value is null or p_value not between 0 and 10000000 then raise exception using errcode = 'P0001', message = 'Enter a whole number from 0'; end if;
   if p_key like '%\_bps' and p_value > 10000 then raise exception using errcode = 'P0001', message = 'Percentages are in basis points: 10000 = 100%'; end if;
   if p_key in ('plan_limits_enforced', 'video_triage_required') and p_value > 1 then raise exception using errcode = 'P0001', message = 'Use 1 for on or 0 for off'; end if;
+  if p_key = 'not_on_list_mode' and p_value > 2 then raise exception using errcode = 'P0001', message = 'Use 0 (never pause), 1 (ask who came) or 2 (pause at once)'; end if;
+  if p_key = 'who_came_minutes' and p_value not between 15 and 1440 then raise exception using errcode = 'P0001', message = 'Between 15 minutes and 24 hours (1440)'; end if;
   update public.app_settings set int_value = p_value where key = p_key;
   if not found then raise exception using errcode = 'P0001', message = 'Setting not found'; end if;
 end $$;
@@ -229,6 +236,27 @@ create table if not exists public.concerns (
   check ((status = 'resolved') = (outcome is not null))
 );
 create index if not exists concerns_status on public.concerns (status, priority, created_at);
+
+-- "Who came?" (Part 12b.4)
+alter table public.concerns
+  add column if not exists who_came_due_at      timestamptz,
+  add column if not exists who_came_answered_at timestamptz,
+  add column if not exists who_came_answer      text check (who_came_answer is null or who_came_answer in ('verified_team', 'not_listed')),
+  add column if not exists who_came_worker_id   uuid references public.profiles (id) on delete set null;
+create index if not exists concerns_who_came_open on public.concerns (subject_business_id)
+  where who_came_due_at is not null and who_came_answered_at is null and status <> 'resolved';
+
+-- A business is also paused while a "Who came?" question is overdue and unanswered.
+-- (Worked out when asked, so it applies the moment the deadline passes, with no scheduled job.)
+create or replace function private.business_suspended(p_business uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.account_suspensions s
+                 where s.business_id = p_business and s.lifted_at is null and s.starts_at <= now()
+                   and (s.ends_at is null or s.ends_at > now()))
+      or exists (select 1 from public.concerns c
+                 where c.subject_business_id = p_business and c.who_came_due_at is not null and c.who_came_due_at < now()
+                   and c.who_came_answered_at is null and c.status <> 'resolved')
+$$;
 create index if not exists concerns_reporter on public.concerns (reporter_id);
 alter table public.concerns enable row level security;
 
@@ -291,6 +319,7 @@ create or replace function public.submit_concern(p_category text, p_job_id uuid,
 returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := (select auth.uid()); v_job public.jobs; v_issue public.issues; v_on_job boolean := false; v_trade_side boolean := false;
+        v_eligible boolean := false; v_ask boolean := false; v_mode integer;
         v_id uuid; v_pause boolean := false; v_files text[]; v_window integer;
 begin
   if me is null then raise exception using errcode = '42501', message = 'Not allowed'; end if;
@@ -324,10 +353,13 @@ begin
   end if;
 
   v_window := coalesce(private.setting('auto_pause_window_days'), 7);
-  v_pause := v_on_job and v_job.assigned_business_id is not null
-             and (p_category = 'not_on_list' or (p_category = 'safety' and coalesce(p_felt_unsafe, false)))
-             and coalesce(v_job.arrived_at, v_job.accepted_at, v_job.created_at) > now() - make_interval(days => v_window)
-             and private.reporter_can_pause(me);
+  v_eligible := v_on_job and v_job.assigned_business_id is not null
+                and coalesce(v_job.arrived_at, v_job.accepted_at, v_job.created_at) > now() - make_interval(days => v_window)
+                and private.reporter_can_pause(me);
+  v_mode := coalesce(private.setting('not_on_list_mode'), 1);
+  -- Harassment or feeling unsafe: pause at once. "Not on the list": ask who came (or follow the setting).
+  v_pause := v_eligible and ((p_category = 'safety' and coalesce(p_felt_unsafe, false)) or (p_category = 'not_on_list' and v_mode = 2));
+  v_ask := v_eligible and p_category = 'not_on_list' and v_mode = 1;
 
   insert into public.concerns (reporter_id, category, felt_unsafe, job_id, subject_business_id, subject_profile_id,
                                details, files, priority, paused)
@@ -338,8 +370,14 @@ begin
           case when p_category in ('not_on_list', 'safety') or v_pause then 'urgent' else 'normal' end, v_pause)
   returning id into v_id;
 
-  if v_pause then
-    if not private.business_suspended(v_job.assigned_business_id) then
+  if v_ask then
+    update public.concerns set who_came_due_at = now() + make_interval(mins => coalesce(private.setting('who_came_minutes'), 120))
+    where id = v_id;
+  end if;
+
+  if v_pause or v_ask then
+    if v_pause and not exists (select 1 from public.account_suspensions s where s.business_id = v_job.assigned_business_id
+                               and s.lifted_at is null and (s.ends_at is null or s.ends_at > now())) then
       insert into public.account_suspensions (business_id, kind, source, reason, concern_id)
       values (v_job.assigned_business_id, 'pause', 'auto',
               format('Automatic pause: %s report on job %s', replace(p_category, '_', ' '), v_job.job_code), v_id);
@@ -382,12 +420,27 @@ $$;
 -- A reporter's own concerns (status only; staff notes are internal).
 -- (Dropped first because Part 12b.3 added columns; re-running is safe.)
 drop function if exists public.my_concerns();
+drop function if exists public.my_concern_detail(uuid);
+
+-- "Who came?" progress, as the reporter sees it: asked, confirmed, not_listed, overdue, or null.
+create or replace function private.who_came_status(c public.concerns) returns text
+language sql stable set search_path = '' as $$
+  select case when c.who_came_due_at is null then null
+              when c.who_came_answer = 'verified_team' then 'confirmed'
+              when c.who_came_answer = 'not_listed' then 'not_listed'
+              when c.status = 'resolved' then null
+              when c.who_came_due_at < now() then 'overdue'
+              else 'asked' end
+$$;
+
 create or replace function public.my_concerns()
 returns table (id uuid, category text, status text, job_code text, created_at timestamptz, resolved_at timestamptz,
-               paused boolean, about text)
+               paused boolean, about text, who_came text)
 language sql stable security definer set search_path = '' as $$
-  select c.id, c.category, c.status, j.job_code, c.created_at, c.resolved_at, c.paused,
-         coalesce(b.trading_name, case when c.subject_profile_id is not null then 'Customer: ' || private.short_name(c.subject_profile_id) end)
+  select c.id, c.category, c.status, j.job_code, c.created_at, c.resolved_at,
+         c.paused or c.who_came_answer = 'not_listed' or private.who_came_status(c) = 'overdue',
+         coalesce(b.trading_name, case when c.subject_profile_id is not null then 'Customer: ' || private.short_name(c.subject_profile_id) end),
+         private.who_came_status(c)
   from public.concerns c
   left join public.jobs j on j.id = c.job_id
   left join public.trade_businesses b on b.id = c.subject_business_id
@@ -398,24 +451,101 @@ $$;
 -- One of my reports, with what I wrote. Never shows staff notes or the outcome note.
 create or replace function public.my_concern_detail(p_id uuid)
 returns table (id uuid, category text, felt_unsafe boolean, status text, details text, photos integer, job_code text,
-               about text, paused boolean, created_at timestamptz, resolved_at timestamptz, still_paused boolean)
+               about text, paused boolean, created_at timestamptz, resolved_at timestamptz, still_paused boolean,
+               who_came text, who_came_due_at timestamptz)
 language sql stable security definer set search_path = '' as $$
   select c.id, c.category, c.felt_unsafe, c.status, c.details, cardinality(c.files), j.job_code,
          coalesce(b.trading_name, case when c.subject_profile_id is not null then 'Customer: ' || private.short_name(c.subject_profile_id) end),
          c.paused, c.created_at, c.resolved_at,
          exists (select 1 from public.account_suspensions s where s.concern_id = c.id and s.lifted_at is null)
+           or private.who_came_status(c) = 'overdue',
+         private.who_came_status(c), c.who_came_due_at
   from public.concerns c
   left join public.jobs j on j.id = c.job_id
   left join public.trade_businesses b on b.id = c.subject_business_id
   where c.id = p_id and c.reporter_id = (select auth.uid())
 $$;
 
+-- "Who came?" questions waiting for this business owner. Never shows who reported it.
+create or replace function public.my_who_came_requests()
+returns table (concern_id uuid, job_code text, visit_at timestamptz, due_at timestamptz, overdue boolean)
+language sql stable security definer set search_path = '' as $$
+  select c.id, j.job_code, coalesce(j.arrived_at, j.accepted_at), c.who_came_due_at, c.who_came_due_at < now()
+  from public.concerns c
+  join public.trade_businesses b on b.id = c.subject_business_id
+  left join public.jobs j on j.id = c.job_id
+  where b.owner_profile_id = (select auth.uid()) and c.who_came_due_at is not null
+    and c.who_came_answered_at is null and c.status <> 'resolved'
+  order by c.who_came_due_at
+$$;
+
+-- The people a business owner can name: themselves and their verified, active workers.
+create or replace function public.my_verified_team()
+returns table (profile_id uuid, name text, is_me boolean)
+language sql stable security definer set search_path = '' as $$
+  select p.id, p.full_name, true from public.profiles p
+  where p.id = (select auth.uid()) and exists (select 1 from public.trade_businesses b where b.owner_profile_id = p.id)
+  union all
+  select w.worker_profile_id, p.full_name, false
+  from public.worker_links w join public.trade_businesses b on b.id = w.business_id
+  join public.profiles p on p.id = w.worker_profile_id
+  join public.account_verifications v on v.profile_id = w.worker_profile_id
+  where b.owner_profile_id = (select auth.uid()) and w.status = 'active' and v.status = 'verified'
+$$;
+
+-- The owner answers "Who came?". A verified team member clears it (staff still review the report);
+-- "someone not on this list" pauses the business until staff decide.
+create or replace function public.answer_who_came(p_concern_id uuid, p_worker_id uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid()); v_c public.concerns; v_ok boolean;
+begin
+  select c.* into v_c from public.concerns c join public.trade_businesses b on b.id = c.subject_business_id
+  where c.id = p_concern_id and b.owner_profile_id = me for update of c;
+  if v_c.id is null then raise exception using errcode = '42501', message = 'Not allowed'; end if;
+  if v_c.who_came_due_at is null or v_c.who_came_answered_at is not null or v_c.status = 'resolved' then
+    raise exception using errcode = 'P0001', message = 'This has already been answered';
+  end if;
+  v_ok := p_worker_id is not null and exists (select 1 from public.my_verified_team() t where t.profile_id = p_worker_id);
+  if p_worker_id is not null and not v_ok then
+    raise exception using errcode = 'P0001', message = 'Choose someone from your verified team, or "Someone not on this list"';
+  end if;
+
+  update public.concerns set who_came_answered_at = now(), who_came_worker_id = p_worker_id,
+    who_came_answer = case when v_ok then 'verified_team' else 'not_listed' end,
+    priority = case when v_ok then 'normal' else 'urgent' end
+  where id = v_c.id;
+
+  if v_ok then
+    -- The person was on their verified team: the job is no longer flagged.
+    update public.jobs set safety_flag_concern_id = null where safety_flag_concern_id = v_c.id;
+    return 'cleared';
+  end if;
+  if not exists (select 1 from public.account_suspensions s where s.business_id = v_c.subject_business_id
+                 and s.lifted_at is null and (s.ends_at is null or s.ends_at > now())) then
+    insert into public.account_suspensions (business_id, kind, source, reason, concern_id)
+    values (v_c.subject_business_id, 'pause', 'auto', 'Automatic pause: the business said someone not on its verified team attended', v_c.id);
+  end if;
+  update public.concerns set paused = true where id = v_c.id;
+  return 'paused';
+end $$;
+
 -- What a paused or suspended person sees. Never names who reported them.
 create or replace function public.my_suspension()
 returns table (suspension_id uuid, kind text, applies_to text, message text, starts_at timestamptz, ends_at timestamptz,
                review_requested boolean)
 language sql stable security definer set search_path = '' as $$
-  select s.id, s.kind, case when s.business_id is not null then 'business' else 'account' end,
+  select * from (
+  -- An overdue "Who came?" question pauses the business until it's answered.
+  (select c.id, 'pause'::text, 'business'::text,
+         'Your account is paused because we didn''t hear who attended job ' || coalesce(j.job_code, '') ||
+         '. Answer "Who came?" on your Jobs screen and, if it was someone on your verified team, you''re unpaused straight away.',
+         c.who_came_due_at, null::timestamptz, false
+  from public.concerns c join public.trade_businesses b on b.id = c.subject_business_id left join public.jobs j on j.id = c.job_id
+  where c.who_came_due_at < now() and c.who_came_answered_at is null and c.status <> 'resolved'
+    and b.owner_profile_id = (select auth.uid())
+  order by c.who_came_due_at limit 1)
+  union all
+  (select s.id, s.kind, case when s.business_id is not null then 'business' else 'account' end,
          case when s.source = 'auto'
               then 'Your account is paused while we look into a report. We aim to respond within 24 hours.'
               else 'Your account is suspended. ' || s.reason end,
@@ -428,6 +558,8 @@ language sql stable security definer set search_path = '' as $$
          or s.business_id in (select w.business_id from public.worker_links w
                               where w.worker_profile_id = (select auth.uid()) and w.status = 'active'))
   order by s.starts_at desc
+  limit 1)
+  ) x
   limit 1
 $$;
 
@@ -437,6 +569,9 @@ declare v_id uuid;
 begin
   select m.suspension_id into v_id from public.my_suspension() m;
   if v_id is null then raise exception using errcode = 'P0001', message = 'Your account isn''t paused'; end if;
+  if not exists (select 1 from public.account_suspensions s where s.id = v_id) then
+    raise exception using errcode = 'P0001', message = 'Answer "Who came?" on your Jobs screen to be unpaused';
+  end if;
   if length(trim(coalesce(p_message, ''))) not between 10 and 2000 then
     raise exception using errcode = 'P0001', message = 'Tell us why we should look again (at least 10 characters)';
   end if;
@@ -633,7 +768,12 @@ begin
   left join public.profiles p on p.id = s.profile_id
   left join public.trade_businesses b on b.id = s.business_id
   where s.lifted_at is null and (s.ends_at is null or s.ends_at > now())
-  order by (s.source = 'auto') desc, s.starts_at;
+  union all
+  -- Paused because "Who came?" wasn't answered in time (ends when they answer or staff close the concern).
+  select c.id, 'pause', 'who_came', b.trading_name, 'business', 'No answer to "Who came?" in time', c.id, c.who_came_due_at, null, null
+  from public.concerns c join public.trade_businesses b on b.id = c.subject_business_id
+  where c.who_came_due_at < now() and c.who_came_answered_at is null and c.status <> 'resolved'
+  order by 3 desc, 8;
 end $$;
 
 -- -----------------------------------------------------------------------------
@@ -694,7 +834,7 @@ begin
   if p_bucket not in ('concern-evidence', 'job-media', 'verification-evidence') then raise exception using errcode = 'P0001', message = 'Unknown file'; end if;
   if p_bucket = 'verification-evidence' and v_role = 'support' then raise exception using errcode = '42501', message = 'Not allowed'; end if;
   if length(trim(coalesce(p_reason, ''))) not between 5 and 300 then raise exception using errcode = 'P0001', message = 'Write why you need to open it (at least 5 characters)'; end if;
-  if coalesce(p_path, '') !~ '^[A-Za-z0-9/._-]{3,300}$' or p_path like '%..%' then raise exception using errcode = 'P0001', message = 'Unknown file'; end if;
+  if length(coalesce(p_path, '')) not between 3 and 300 or p_path !~ '^[A-Za-z0-9/._-]+$' or p_path like '%..%' then raise exception using errcode = 'P0001', message = 'Unknown file'; end if;
   insert into private.staff_access_log (staff_id, kind, bucket, path, reason) values ((select auth.uid()), 'document', p_bucket, p_path, trim(p_reason));
 end $$;
 
@@ -925,7 +1065,8 @@ do $grants$
 declare f text;
 begin
   foreach f in array array[
-    'public.submit_concern(text, uuid, text, boolean, text[])', 'public.my_concern_targets()', 'public.my_concerns()', 'public.my_concern_detail(uuid)', 'public.my_suspension()',
+    'public.submit_concern(text, uuid, text, boolean, text[])', 'public.my_concern_targets()', 'public.my_who_came_requests()',
+    'public.my_verified_team()', 'public.answer_who_came(uuid, uuid)', 'public.my_concerns()', 'public.my_concern_detail(uuid)', 'public.my_suspension()',
     'public.request_suspension_review(text)', 'public.staff_me()', 'public.staff_overview()', 'public.staff_concerns(text)',
     'public.staff_concern_detail(uuid)', 'public.staff_assign_concern(uuid)', 'public.staff_add_concern_note(uuid, text)',
     'public.staff_resolve_concern(uuid, text, text)', 'public.staff_suspend(uuid, uuid, text, timestamptz)',

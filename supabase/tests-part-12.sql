@@ -76,6 +76,20 @@ begin
   update public.profiles set account_type = 'admin' where id in (boss, helper, fake);
   insert into public.staff_members (profile_id, role) values (boss, 'super_admin'), (helper, 'support');
   update public.app_settings set int_value = 0 where key = 'video_triage_required';
+  -- Start clean, whatever happened during manual testing (everything here is undone at the end):
+  -- nobody paused, no open reports, no daily report limit in the way, and Declan is the only plumber available.
+  update public.account_suspensions set lifted_at = now(), lift_reason = 'Test setup' where lifted_at is null;
+  update public.concerns set status = 'resolved', outcome = 'no_action', outcome_note = 'Test setup', resolved_at = now()
+  where status <> 'resolved';
+  update public.concerns set created_at = created_at - interval '2 days' where reporter_id in (sean, declan, erin);
+  update public.jobs set safety_flag_concern_id = null where safety_flag_concern_id is not null;
+  update public.app_settings set int_value = 100 where key = 'concerns_per_day';
+  update public.app_settings set int_value = 1 where key = 'not_on_list_mode';
+  update public.app_settings set int_value = 120 where key = 'who_came_minutes';
+  update public.app_settings set int_value = 7 where key = 'auto_pause_window_days';
+  update public.app_settings set int_value = 2 where key = 'false_reports_before_block';
+  update public.concerns set outcome = 'no_action' where outcome = 'false_report' and reporter_id = sean;
+  update public.trade_businesses set is_available = (id = declan_biz);
 
   -- S. Staff roles and two-factor
   perform pg_temp.login(boss);
@@ -135,10 +149,10 @@ begin
     res := res || pg_temp.r('C2 Photos must be the reporter''s own uploads', false, 'sent');
   exception when others then res := res || pg_temp.r('C2 Photos must be the reporter''s own uploads', sqlerrm like 'Those photos couldn''t be attached%', 'blocked: ' || sqlerrm);
   end;
-  v_c1 := public.submit_concern('not_on_list', v_job, 'The man who came was not Declan from the app.', false, array[sean::text || '/door.jpg']);
+  v_c1 := public.submit_concern('safety', v_job, 'The man who came was threatening and would not leave.', true, array[sean::text || '/door.jpg']);
   perform pg_temp.admin();
   select c.paused and c.priority = 'urgent' into b from public.concerns c where c.id = v_c1;
-  res := res || pg_temp.r('C3 "Not on the list" pauses the tradesperson at once (urgent)', b and not private.business_is_live(declan_biz), 'paused ' || b::text);
+  res := res || pg_temp.r('C3 Feeling unsafe or harassed pauses the tradesperson at once (urgent)', b and not private.business_is_live(declan_biz), 'paused ' || b::text);
   select (safety_flag_concern_id = v_c1) into b from public.jobs where id = v_job;
   res := res || pg_temp.r('C4 The booked job is flagged, not cancelled', coalesce(b, false), coalesce(b::text, 'no flag'));
   perform pg_temp.login(declan);
@@ -206,12 +220,76 @@ begin
   select safety_flag_concern_id is null into b from public.jobs where id = v_job;
   res := res || pg_temp.r('R3 Restoring lifts the pause and clears the job flag', private.business_is_live(declan_biz) and b, 'live ' || private.business_is_live(declan_biz)::text);
 
+  -- W. "Who came?" for "someone not on the list" (asks first; pauses only if unanswered or not verified)
+  update public.app_settings set int_value = 100 where key = 'concerns_per_day';
+  perform pg_temp.login(sean);
+  v_c := public.submit_concern('not_on_list', v_job, 'The person who came was not the one in the app.', false, '{}');
+  perform pg_temp.admin();
+  select (not c.paused and c.who_came_due_at > now()) into b from public.concerns c where c.id = v_c;
+  res := res || pg_temp.r('W1 "Not on the list" asks who came instead of pausing', b and private.business_is_live(declan_biz), coalesce(b::text, 'none'));
+  select (safety_flag_concern_id = v_c) into b from public.jobs where id = v_job;
+  perform pg_temp.login(sean);
+  select who_came into t from public.my_concerns() m where m.id = v_c;
+  res := res || pg_temp.r('W2 The job is flagged and the reporter sees "asked"', coalesce(b, false) and t = 'asked', coalesce(t, 'none'));
+  perform pg_temp.admin(); perform pg_temp.login(aoife);
+  begin
+    perform public.answer_who_came(v_c, declan);
+    res := res || pg_temp.r('W3 Only the business owner can answer', false, 'answered');
+  exception when others then res := res || pg_temp.r('W3 Only the business owner can answer', sqlstate = '42501', 'blocked: ' || sqlerrm);
+  end;
+  perform pg_temp.admin(); perform pg_temp.login(declan);
+  select count(*) into n from public.my_who_came_requests() w where w.concern_id = v_c;
+  begin
+    perform public.answer_who_came(v_c, sean);
+    res := res || pg_temp.r('W4 They can only name someone on their verified team', false, 'answered');
+  exception when others then res := res || pg_temp.r('W4 They can only name someone on their verified team', n = 1 and sqlerrm like 'Choose someone from your verified team%', 'blocked: ' || sqlerrm);
+  end;
+  t := public.answer_who_came(v_c, declan);
+  perform pg_temp.admin();
+  select safety_flag_concern_id is null into b from public.jobs where id = v_job;
+  res := res || pg_temp.r('W5 Naming a verified team member clears it (no pause, flag removed)', t = 'cleared' and b and private.business_is_live(declan_biz), t);
+  select status into t from public.concerns where id = v_c;
+  res := res || pg_temp.r('W6 The report stays with staff to review', t = 'open', t);
+
+  perform pg_temp.login(sean);
+  v_c := public.submit_concern('not_on_list', v_job, 'Again someone different turned up today.', false, '{}');
+  perform pg_temp.admin(); perform pg_temp.login(declan);
+  t := public.answer_who_came(v_c, null);
+  perform pg_temp.admin();
+  res := res || pg_temp.r('W7 "Someone not on this list" pauses the business', t = 'paused' and not private.business_is_live(declan_biz), t);
+  update public.account_suspensions set lifted_at = now(), lift_reason = 'Test tidy-up' where concern_id = v_c and lifted_at is null;
+  update public.concerns set status = 'resolved', outcome = 'no_action', outcome_note = 'Test tidy-up', resolved_at = now() where id = v_c;
+
+  perform pg_temp.login(sean);
+  v_c := public.submit_concern('not_on_list', v_job, 'A stranger again, no idea who he was.', false, '{}');
+  perform pg_temp.admin();
+  update public.concerns set who_came_due_at = now() - interval '1 minute' where id = v_c;   -- the 2 hours have passed
+  perform pg_temp.login(declan);
+  select * into x from public.my_suspension();
+  res := res || pg_temp.r('W8 No answer in time pauses them, and they''re told how to fix it',
+    not private.business_is_live(declan_biz) and x.message like '%Answer "Who came?" on your Jobs screen%', coalesce(x.message, 'none'));
+  t := public.answer_who_came(v_c, declan);
+  perform pg_temp.admin();
+  res := res || pg_temp.r('W9 Answering late with a verified team member unpauses them', t = 'cleared' and private.business_is_live(declan_biz), t);
+  update public.concerns set status = 'resolved', outcome = 'no_action', outcome_note = 'Test tidy-up', resolved_at = now() where reporter_id = sean and status <> 'resolved' and id <> v_c1;
+
+  update public.app_settings set int_value = 2 where key = 'not_on_list_mode';
+  perform pg_temp.login(sean);
+  v_c := public.submit_concern('not_on_list', v_job, 'Mode two: this should pause straight away.', false, '{}');
+  perform pg_temp.admin();
+  select c.paused into b from public.concerns c where c.id = v_c;
+  res := res || pg_temp.r('W10 Super admin can switch "not on the list" to pause at once', b and not private.business_is_live(declan_biz), coalesce(b::text, 'none'));
+  update public.account_suspensions set lifted_at = now(), lift_reason = 'Test tidy-up' where concern_id = v_c and lifted_at is null;
+  update public.concerns set status = 'resolved', outcome = 'no_action', outcome_note = 'Test tidy-up', resolved_at = now() where id = v_c;
+  update public.app_settings set int_value = 1 where key = 'not_on_list_mode';
+  update public.jobs set safety_flag_concern_id = null where id = v_job;
+
   -- Two reports judged false: that person's reports stop pausing people.
-  update public.app_settings set int_value = 20 where key = 'concerns_per_day';
+  update public.app_settings set int_value = 100 where key = 'concerns_per_day';
   update public.concerns set status = 'resolved', outcome = 'false_report', outcome_note = 'Test: judged false', resolved_at = now()
   where reporter_id = sean and id <> v_c1;
   perform pg_temp.login(sean);
-  v_c := public.submit_concern('not_on_list', v_job, 'Another stranger came, I am sure of it.', false, '{}');
+  v_c := public.submit_concern('safety', v_job, 'Another visit where I felt unsafe, honestly.', true, '{}');
   perform pg_temp.admin();
   select c.paused into b from public.concerns c where c.id = v_c;
   res := res || pg_temp.r('R4 After repeated false reports, a report no longer pauses anyone', not b and private.business_is_live(declan_biz), 'paused ' || b::text);

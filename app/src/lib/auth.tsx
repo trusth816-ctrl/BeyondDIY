@@ -125,7 +125,7 @@ export function homeFor(type: AccountType | undefined): string {
     case 'team_member':
       return '/team/properties';
     case 'admin':
-      return '/admin/plans';
+      return '/staff';
     default:
       return '/no-access';
   }

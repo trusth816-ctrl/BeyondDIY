@@ -1,5 +1,89 @@
 # Changelog
 
+## Part 12e – Real AI help assistant; all documents for staff (6 December 2026)
+
+**Status:** database: 22 new tests pass, run twice the way the Supabase SQL Editor runs files, and all 488 database tests pass. AI server function: type-checked with Deno and run against a stand-in database and AI (answer, busy fallback, AI down, bad key, daily limit, no sign-in, bad input). App: TypeScript, lint, 81 unit tests (6 new) and all three bundles pass; the chat was tried in Chrome with AI answers and with the AI down. Dashboard: tried in Chrome as super admin and support. **Not yet tried with a real Groq key, your real database or a real phone.**
+
+### Added: real AI in the help chat
+- The help chat now asks a real AI (Groq's free plan; model `openai/gpt-oss-120b`, with `openai/gpt-oss-20b` when busy) through a new server function, `assistant`.
+  - The AI key lives only in Supabase Secrets.
+  - Only the question, the account type and the last 6 chat lines are sent: never names, emails or addresses.
+- **Safety unchanged:**
+  - Emergencies, gas or electrics DIY, concerns and "are you a person?" are handled by fixed rules *before* the AI is asked.
+  - Every AI answer is checked *after*. Answers giving gas or electrical instructions, or claiming to be a person, are replaced.
+- **If the AI can't answer** (no key, busy, down, or the daily limit is reached), the fixed answers are used. They are labelled as fixed.
+- **Labelling:** AI answers show "AI answer · check important details". The header says "Beyond DIY AI assistant", and the note says it can make mistakes and asks people not to share personal details. Answers are saved in the chat history as `model` (AI) or `scripted` (fixed).
+- **Daily limit** per person: setting `assistant_daily_limit`, default 40, changeable by super admin from 0 to 500. Setting it to 0 turns the AI off.
+- To use only the fixed answers, add `EXPO_PUBLIC_ASSISTANT_MODE=scripted` to `app/.env.local`.
+
+### Added: all documents for staff
+- **Look up → a person → Documents** (admin and super admin):
+  - every verification step, **including approved ones**, with all details: the full share code, date of birth, Gas Safe number, policy number;
+  - business details, insurance and registrations, and the team.
+  - Each file can be **opened or downloaded**. One reason covers the list and its files, and every file opened is logged.
+- **"Check with" links** for each document: GOV.UK right to work (share code), Gas Safe Register, NICEIC, NAPIT, OFTEC, Companies House, and GOV.UK VAT check. For insurance: phone the insurer.
+- **Verification page:** share codes and dates of birth are no longer partly hidden (staff need them to check on GOV.UK). Documents can be downloaded. Check links added.
+- Support still can't see ID or right-to-work documents, and the database refuses it.
+
+### Fixed
+- **Opening any private file from the dashboard failed** on a real database ("invalid repetition count"). The file-name check in Part 12 used a pattern Postgres doesn't allow. Fixed in `schema-part-12e.sql`, and in `schema-part-12.sql` for new installs.
+
+### Changed tests
+- `tests-part-0.2.sql` A2 and `tests-part-2.sql` C3 used to check that answers couldn't be labelled `model`. Now that real AI exists, they check that an answer can't be labelled as coming from a person.
+
+## Part 12c/12d – Staff web dashboard; admin screens leave the phone app (6 December 2026)
+
+**Status:** the dashboard type-checks and builds. It was tried in Chrome against a stand-in database, as signed out, not staff, two-factor set-up, two-factor code, super admin and support: every page loads with no errors and sends the right requests. App: TypeScript, lint, 75 unit tests and all three bundles pass. No database change in this part (the 47 Part 12 tests already cover every function it uses). **Not yet tried on your real database, a real authenticator app or a real phone.**
+
+### Added: `admin-web/`, a separate website for staff
+- **Sign-in:** email and password, then a 6-digit code from an authenticator app. First-time set-up shows a QR code and a typed key. Accounts that aren't staff are turned away. Signs out after 30 minutes idle, or when the tab is closed.
+- **Home:** urgent and open concerns, paused accounts, review requests, verifications waiting, expiring insurance and Gas Safe, emergency jobs, jobs today, average minutes to find a tradesperson.
+- **Concerns:**
+  - List, urgent first, with filters.
+  - Detail page: what happened, who it's from, the reporter's earlier false reports, team notes, photos (opened with a logged reason).
+  - Actions: "Assign to me", and close with an outcome (no action, warning, suspend, restore, false report).
+- **Suspensions:** everyone paused or suspended (automatic, by staff, or no "Who came?" answer), with their "look again" message. Lift with a reason.
+- **Verification:**
+  - Pending steps with details. Share codes and dates of birth are partly hidden.
+  - Documents open with a logged reason. Approve, or reject with a note. Optional right-to-work follow-up date.
+  - Expiring insurance and Gas Safe list.
+- **Reviews:** reported reviews with the reasons. Hide or show again with a reason.
+- **Disputes:** read-only list with the money split.
+- **Look up:** search people, businesses, job codes and postcodes. Contact details open only with a logged reason. Suspend a person or a business (until a date, or until lifted). Job summary.
+- **Super admin only:**
+  - **Plans:** list with subscriber numbers and rough income; edit and create.
+  - **Offers:** list, edit and create.
+  - **Settings:** discounts for paying ahead, all app settings with plain-English hints, and the change log. Two-factor shows as "SQL editor only".
+  - **Staff:** add by email and role, change role, remove.
+  - **Audit log:** filter by table, pages, CSV download. Also a log of who opened private details or files.
+
+### Changed (phone app)
+- The Plans, Offers and Settings tabs are **removed from the phone app**. A staff account now opens a "Use the staff dashboard" screen.
+- The "no screens" message no longer mentions the SQL editor.
+
+### Security
+- The dashboard refuses to start with a secret key, including old-style keys (it reads the key's role).
+- Files open in a new tab that can't reach back into the dashboard. Links last 2 minutes, and storage allows 10 minutes after the logged reason.
+- CSV downloads neutralise spreadsheet formulas.
+- Support never sees ID or right-to-work details, and has no action buttons. The database refuses support actions anyway.
+
+### Not in this part
+- Emailing the reporter when a concern is closed (needs the Brevo email set-up). Planned after the demo.
+
+## Part 12b.4 – "Who came?" instead of pausing at once (6 December 2026)
+
+**Status:** 47 Part 12 database tests pass (10 new), run twice the way the Supabase SQL Editor runs files; all earlier tests pass; TypeScript, lint, 75 unit tests and all three bundles pass. The "Who came?" card and the report screens were tried in Chrome at phone size against a stand-in database. **Not yet tried on your real database or a real phone.**
+
+### Changed (founder decision)
+- **"Someone not on the list"** no longer pauses at once. The business owner gets a **"Who came to job BD-…?"** card at the top of Jobs and has **2 hours** to answer:
+  - a **verified team member** → cleared, the job's safety flag is removed, staff still review the report;
+  - **"Someone not on this list"** → paused until staff decide;
+  - **no answer in time** → paused automatically the moment the deadline passes (no scheduled job needed), until they answer with a verified team member or staff close the report.
+- **Safety + "I felt unsafe / threatened / harassed"** still pauses at once.
+- New super-admin settings: `not_on_list_mode` (0 never pause, 1 ask "Who came?", 2 pause at once) and `who_came_minutes` (15 min to 24 h, default 120).
+- The reporter sees "We've asked the tradesperson who came" after sending, and the answer's progress on their report page.
+
+
 ## Part 12b.3 – Dropdown of names, clear "paused" result, clickable reports (5 December 2026)
 
 ### Changed

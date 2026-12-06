@@ -87,6 +87,8 @@ export type MyConcern = {
   createdAt: string;
   paused: boolean;
   about: string | null;
+  /** "Who came?" progress: asked, confirmed, not_listed, overdue, or null. */
+  whoCame: 'asked' | 'confirmed' | 'not_listed' | 'overdue' | null;
 };
 
 export async function loadMyConcerns(): Promise<MyConcern[]> {
@@ -100,6 +102,7 @@ export async function loadMyConcerns(): Promise<MyConcern[]> {
     createdAt: r.created_at as string,
     paused: Boolean(r.paused),
     about: (r.about as string | null) ?? null,
+    whoCame: (r.who_came as MyConcern['whoCame']) ?? null,
   }));
 }
 
@@ -109,6 +112,7 @@ export type MyConcernDetail = MyConcern & {
   photos: number;
   resolvedAt: string | null;
   stillPaused: boolean;
+  whoCameDueAt: string | null;
 };
 
 export async function loadMyConcernDetail(id: string): Promise<MyConcernDetail | null> {
@@ -129,6 +133,8 @@ export async function loadMyConcernDetail(id: string): Promise<MyConcernDetail |
     photos: Number(r.photos ?? 0),
     resolvedAt: (r.resolved_at as string | null) ?? null,
     stillPaused: Boolean(r.still_paused),
+    whoCame: (r.who_came as MyConcern['whoCame']) ?? null,
+    whoCameDueAt: (r.who_came_due_at as string | null) ?? null,
   };
 }
 
@@ -159,4 +165,31 @@ export async function loadMySuspension(): Promise<MySuspension | null> {
 export async function requestReview(message: string): Promise<void> {
   const { error } = await supabase.rpc('request_suspension_review', { p_message: message.trim() });
   if (error) throw error;
+}
+
+// ---------------------------------------------------------------- "Who came?" (tradespeople)
+export type WhoCameRequest = { concernId: string; jobCode: string | null; visitAt: string | null; dueAt: string; overdue: boolean };
+export type TeamMember = { id: string; name: string; isMe: boolean };
+
+export async function loadWhoCame(): Promise<{ requests: WhoCameRequest[]; team: TeamMember[] }> {
+  const [r, t] = await Promise.all([supabase.rpc('my_who_came_requests'), supabase.rpc('my_verified_team')]);
+  if (r.error) throw r.error;
+  if (t.error) throw t.error;
+  return {
+    requests: ((r.data ?? []) as Record<string, unknown>[]).map((x) => ({
+      concernId: x.concern_id as string,
+      jobCode: (x.job_code as string | null) ?? null,
+      visitAt: (x.visit_at as string | null) ?? null,
+      dueAt: x.due_at as string,
+      overdue: Boolean(x.overdue),
+    })),
+    team: ((t.data ?? []) as Record<string, unknown>[]).map((x) => ({ id: x.profile_id as string, name: x.name as string, isMe: Boolean(x.is_me) })),
+  };
+}
+
+/** workerId null = "Someone not on this list". Returns "cleared" or "paused". */
+export async function answerWhoCame(concernId: string, workerId: string | null): Promise<'cleared' | 'paused'> {
+  const { data, error } = await supabase.rpc('answer_who_came', { p_concern_id: concernId, p_worker_id: workerId });
+  if (error) throw error;
+  return data as 'cleared' | 'paused';
 }

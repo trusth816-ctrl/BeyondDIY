@@ -41,10 +41,9 @@ export default function AppLayout() {
       <Stack.Protected guard={t === 'team_member'}>
         <Stack.Screen name="team" />
       </Stack.Protected>
-      {/* Beyond DIY super admin: plans, offers and settings (Part 11). The database checks admin on every call. */}
+      {/* Beyond DIY staff: all staff work is in the separate staff web dashboard (Part 12d). */}
       <Stack.Protected guard={t === 'admin'}>
-        <Stack.Screen name="admin" />
-        <Stack.Screen name="admin-edit" />
+        <Stack.Screen name="staff" />
       </Stack.Protected>
       {/* Plans (Part 11): owners and homeowners choose a plan; managers can take the Agency plan. */}
       <Stack.Protected guard={t === 'owner' || t === 'homeowner'}>

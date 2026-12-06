@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { createAssistant } from './engine';
+import { ModelWithFallbackResponder } from './model';
 import { answerBreaksRules, detectEmergency, isConcern, isGasOrElectricsDiy } from './safety';
 import { matchIntent, ScriptedResponder, suggestionsFor } from './scripted';
 import type { AssistantContext, AssistantReply, Responder } from './types';
@@ -190,5 +191,52 @@ describe('Scripted answers', () => {
         assert.equal(answerBreaksRules(r.text), false, `${role}/${q}: ${r.text}`);
       }
     }
+  });
+});
+
+// ---------------------------------------------------------------- Part 12e: real AI with fallback
+
+describe('real AI with fixed-answer fallback (Part 12e)', () => {
+  const ctx = { role: 'tenant' as const, firstName: 'Sean', history: [{ role: 'user' as const, text: 'hi' }] };
+
+  it('uses the AI answer and labels it as AI', async () => {
+    let sent: Record<string, unknown> = {};
+    const r = new ModelWithFallbackResponder(async (body) => { sent = body; return 'Check the valve is open.'; });
+    const reply = await createAssistant(r).ask('my radiator is cold', ctx);
+    assert.equal(reply.responder, 'model');
+    assert.equal(reply.text, 'Check the valve is open.');
+    assert.deepEqual(Object.keys(sent).sort(), ['history', 'message', 'role']);
+    assert.equal(JSON.stringify(sent).includes('Sean'), false, 'the first name is not sent');
+  });
+
+  it('falls back to the fixed answers when the AI fails, and labels them as fixed', async () => {
+    const r = new ModelWithFallbackResponder(async () => { throw new Error('busy'); });
+    const reply = await createAssistant(r).ask('how do I report a problem', ctx);
+    assert.equal(reply.responder, 'scripted');
+    assert.match(reply.text, /Report/);
+  });
+
+  it('falls back when the AI gives an empty answer', async () => {
+    const reply = await createAssistant(new ModelWithFallbackResponder(async () => '   ')).ask('how do I report a problem', ctx);
+    assert.equal(reply.responder, 'scripted');
+  });
+
+  it('never asks the AI about an emergency', async () => {
+    let called = false;
+    const reply = await createAssistant(new ModelWithFallbackResponder(async () => { called = true; return 'x'; })).ask('I can smell gas', ctx);
+    assert.equal(reply.kind, 'emergency');
+    assert.equal(called, false);
+  });
+
+  it('blocks an AI answer that gives electrical instructions', async () => {
+    const r = new ModelWithFallbackResponder(async () => 'First, turn off the power, then unscrew the socket faceplate with a screwdriver.');
+    const reply = await createAssistant(r).ask('my plug socket is loose', ctx);
+    assert.equal(reply.kind, 'refusal');
+    assert.equal(reply.responder, 'safety');
+  });
+
+  it('blocks an AI answer that claims to be a person', async () => {
+    const reply = await createAssistant(new ModelWithFallbackResponder(async () => 'I am a real person on the team.')).ask('can you help with my boiler pressure', ctx);
+    assert.equal(reply.responder, 'safety');
   });
 });
